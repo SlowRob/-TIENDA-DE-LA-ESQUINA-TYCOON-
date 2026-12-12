@@ -8,34 +8,41 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">A</span>
-      <div>
-        <strong>Alianza Tareas</strong>
-        <small>Coordinación de Proyectos</small>
+  <div class="nav-scrim" id="navScrim"></div>
+  <aside class="sidebar" id="sidebar" aria-label="Menú principal">
+    <div class="sb-brand"><span class="sb-logo">A</span><div><b>Alianza</b><small>Grupo Inmobiliario</small></div></div>
+    <nav class="sb-nav">
+      <button data-view="inicio" class="active"><span class="sb-i">⌂</span>Inicio</button>
+      <button data-view="tareas"><span class="sb-i">☑</span>Tareas</button>
+      <button data-view="comite" data-dest="constructora"><span class="sb-i">🏗</span>Comité Constructora</button>
+      <button data-view="comite" data-dest="alianza"><span class="sb-i">🤝</span>Comité Alianza</button>
+      <button data-view="proyectos"><span class="sb-i">🏢</span>Proyectos</button>
+      <button data-view="bandeja"><span class="sb-i">✉</span>Correo</button>
+      <button data-view="repo"><span class="sb-i">✓</span>Entregables</button>
+      <button data-view="reportes"><span class="sb-i">▥</span>Reportes</button>
+      <button data-view="ajustes"><span class="sb-i">⚙</span>Configuración</button>
+    </nav>
+    <div class="sb-swoosh" aria-hidden="true"></div>
+    <div class="sb-user"><span class="sb-av" id="userAv">RR</span><div><b id="userName">Roberto Rocha</b><small>Coordinador de Proyectos</small></div></div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar2">
+      <button class="menu-btn" id="menuBtn" aria-label="Abrir menú">☰</button>
+      <div class="hello"><h1>Bienvenido, <span id="helloName">Roberto</span></h1><small>Coordinación de Proyectos</small></div>
+      <div class="top-actions">
+        <button class="bell" id="bellBtn" aria-label="Avisos">🔔<span class="bell-n" id="bellN" hidden>0</span></button>
+        <button class="btn btn-gold" id="btnNewTask">＋ Nueva tarea</button>
+        <button class="icon-btn2" id="btnSettings" aria-label="Configuración">⚙</button>
       </div>
-    </div>
-    <div class="top-actions">
-      <button class="btn btn-gold" id="btnNewTask">+ Nueva tarea</button>
-      <button class="icon-btn" id="btnSettings" aria-label="Ajustes">⚙︎</button>
-    </div>
-  </header>
-
-  <section class="cmdbar" id="cmdbar" aria-label="Barra principal de pendientes"></section>
-
-  <main id="view"></main>
-
-  <nav class="tabbar" id="tabbar">
-    <button data-view="tareas" class="active"><span>✓</span>Tareas</button>
-    <button data-view="comite"><span>🗂️</span>Comité</button>
-    <button data-view="proyectos"><span>🏢</span>Proyectos</button>
-    <button data-view="bandeja"><span>✉️</span>Correo</button>
-  </nav>
+    </header>
+    <section class="cmdbar" id="cmdbar" hidden></section>
+    <main id="view"></main>
+  </div>
 
   <dialog id="taskDialog">
     <form method="dialog" id="taskForm">
@@ -64,6 +71,10 @@
         <label>Hora<input type="time" name="time"></label>
       </div>
       <label>Categoría<select name="category"></select></label>
+      <div class="row">
+        <label>Asignado a<input name="responsable" placeholder="Vacío = yo"></label>
+        <label>Agente responsable<select name="agent"><option value="">Sin asignar</option><option value="coordinacion">Valeria · Coordinación</option><option value="peticiones">Daniela · Derechos de petición</option><option value="piezas">Mateo · Piezas informativas</option><option value="textos">Tomás · Textos</option><option value="bandeja">Sofía · Correo</option></select></label>
+      </div>
       <label>Recordarme
         <select name="remind">
           <option value="">Sin recordatorio</option>

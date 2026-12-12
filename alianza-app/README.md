@@ -2,10 +2,20 @@
 
 App de seguimiento de la **Coordinación de Proyectos de Alianza Grupo Inmobiliario**, con los colores institucionales: azul #1A3867, dorado #95762F y blanco.
 
-La app tiene cuatro pestañas: **Tareas · Comité · Proyectos · Correo**. Los agentes de IA están en pausa: su código se conserva, pero no aparecen en la app.
+Barra lateral azul con: **Inicio · Tareas · Comité Constructora · Comité Alianza · Proyectos · Correo · Entregables · Reportes · Configuración**. En el celular la barra se abre con el botón ☰.
+
+## Inicio
+- **Nuestra Oficina de Agentes**: Valeria, Sofía, Daniela, Tomás y Mateo en sus escritorios. Cada uno muestra en vivo lo que está haciendo (por ejemplo, cuántas tareas vigila, cuántas tiene asignadas o qué correo está leyendo). Al tocar a uno se abre su ventana de trabajo.
+- **Atajos**: recordatorios (vencidas y para hoy), entregables por aprobar, temas de comité y correo.
+- **Tareas**: totales (pendientes, en proceso, completadas), filtros *Todas · Mis tareas · Equipo · Proyecto · Tipo · Estado* y tabla con Descripción, Proyecto, Asignado a, Fecha límite, Estado y acciones (⋯): abrir, completar, en proceso, **✦ Trabajar con el agente**, Google Calendar y eliminar.
+- **¿Tienes una duda?**: Valeria responde consultas con tus tareas y comités; la consulta se puede guardar como tarea.
+- Una tarea se puede asignar a una persona (*Asignado a*) o a un agente (*Agente responsable*). Las de agentes aparecen en *Equipo* con la marca IA.
+
+## Reportes
+- Resumen por proyecto y descargas en Excel de todas las tareas y de los comités (Excel, PDF o texto).
 
 ## Tareas
-- Es la pantalla de inicio. Arriba eliges qué vas a registrar:
+- Tabla completa (Lista o Por proyecto) más el registro rápido. Arriba eliges qué vas a registrar:
   - **✓ Tarea:** una tarea general, con fecha, hora, aviso, categoría y prioridad. La app toma sola la fecha y la hora que escribas ("viernes a las 10 am").
   - **🏗️ Comité constructora:** un tema para el comité con la constructora de un proyecto. Hay que elegir el proyecto.
   - **🤝 Comité Alianza:** un tema para el comité interno de Alianza, general o de un proyecto.

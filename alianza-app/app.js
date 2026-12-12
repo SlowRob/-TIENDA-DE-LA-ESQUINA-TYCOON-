@@ -64,7 +64,7 @@
     googleClientId: '', delegate: ''
   });
   let logos = store.get('logos', []); // [{name, project, dataUrl}]
-  const ui = { view: 'tareas', filterProject: '', search: '', agent: 'comunicado', mailLabel: null };
+  const ui = { view: 'inicio', filterProject: '', search: '', agent: 'comunicado', mailLabel: null };
   const saveTasks = () => { store.set('tasks', tasks); pushTasks(); };
 
   // ---------------------------------------------------------------- Modo publicado en claude.ai
@@ -118,7 +118,7 @@
   }
   function softRender() {
     if ($('#taskDialog').open || $('#viewDialog').open) return;
-    if (ui.view === 'agencia') return refreshOffice();
+    if (isOfficeView()) return refreshOffice();
     const a = document.activeElement;
     if (a && $('#view').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
     renderView();
@@ -149,7 +149,7 @@
       db.doc('meta/log').onSnapshot(s => {
         const items = s.exists ? (s.data().items || []) : [];
         office.log = JSON.parse(JSON.stringify(items));
-        if (ui.view === 'agencia') renderOfficeSide();
+        if (isOfficeView()) renderOfficeSide();
       }, dbFail);
       db.doc('meta/config').onSnapshot(s => {
         if (s.exists && Array.isArray(s.data().projects) && s.data().projects.length) { projects = [...s.data().projects]; store.set('projects', projects); }
@@ -157,12 +157,12 @@
       db.doc('scans/bandeja').onSnapshot(s => {
         if (!s.exists) return;
         office.inbox = JSON.parse(JSON.stringify(s.data())); store.set('office.inbox', office.inbox);
-        if (ui.view === 'agencia') refreshOffice();
+        if (isOfficeView()) refreshOffice();
       }, dbFail);
       db.doc('meta/referencias').onSnapshot(s => { if (s.exists) { office.refs = JSON.parse(JSON.stringify(s.data().items || [])); store.set('office.refs', office.refs); } }, dbFail);
       db.collection('entregables').where('status', '==', 'borrador').onSnapshot(snap => {
         office.pending = snap.docs.map(d => ({ ...d.data() })).filter(i => AGENTS[i.agent]).sort((a, b) => b.date - a.date);
-        if (ui.view === 'agencia') refreshOffice();
+        if (isOfficeView()) refreshOffice();
       }, dbFail);
       db.collection('logos').onSnapshot(snap => {
         logos = snap.docs.map(d => ({ id: d.id, ...d.data() })).map(l => ({ ...l, dataUrl: l.url }));
@@ -333,6 +333,7 @@
         <div class="t-title">${esc(t.title)}</div>
         <div class="t-meta">
           <span class="chip">${esc(t.project)}</span>
+          ${t.agent && AGENTS[t.agent] ? `<span class="chip" style="border-left:3px solid ${AGENTS[t.agent].shirt}">${esc(AGENTS[t.agent].name)}</span>` : ''}
           ${t.category && t.category !== 'otros' && CATS[t.category] ? `<span class="chip">${CATS[t.category].ico} ${esc(CATS[t.category].label)}</span>` : ''}
           ${t.status === 'doing' ? '<span class="chip">✦ En curso</span>' : ''}
           ${t.priority === 'alta' ? '<span class="chip gold">Prioridad alta</span>' : ''}
@@ -537,7 +538,7 @@
       try {
         const text = await threadText(th);
         office.work.coordinacion = { text: `${text}\n\nQué necesito: `, project: matchProject(label?.name) };
-        setView('agencia'); openAgent('coordinacion', true);
+        setView('inicio'); openAgent('coordinacion', true);
         toast('Cuéntale a Valeria qué necesitas con este correo y envíalo.');
       } catch (e) { el.disabled = false; el.textContent = '✦ Enviar al equipo'; toast(gmail.token === 'mcp' ? mcpMsg(e) : e.message); }
     });
@@ -968,7 +969,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
     });
   }
   function renderOfficeSide() {
-    if (ui.view !== 'agencia') return;
+    if (!isOfficeView()) return;
     const set = (id, html) => { const e = $(id); if (e) e.innerHTML = html; };
     set('#team', teamHtml()); set('#talk', chatHtml()); set('#stats', statsHtml()); set('#foryou', forYouHtml());
     const ic = $('#inboxCard'); if (ic && !(ic.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) { ic.innerHTML = inboxCardHtml(); bindInboxCard(); }
@@ -988,15 +989,16 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
     const f = $('#findMini'); if (f) f.onsubmit = e => { e.preventDefault(); const q = f.q.value.trim(); if (!q) return; office.work.bandeja.query = q; openAgent('bandeja', true); findEmail(q); };
   }
   function renderOffice() { renderRooms(); renderOfficeSide(); renderBanner(); }
-  function renderScene() { if (ui.view === 'agencia') renderOffice(); }
+  function renderScene() { if (isOfficeView()) renderOffice(); }
   const renderLog = () => renderOfficeSide();
   function refreshOffice() {
-    if (ui.view !== 'agencia') return;
-    renderOffice();
+    renderBell();
+    if (!isOfficeView()) return;
+    if (ui.view === 'inicio') { renderHero(); const sp = $('#strip'); if (sp) sp.innerHTML = stripHtml(); renderHomeTasks(); } else renderOffice();
     const p = $('#panel'); if (office.open && !(p && p.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) renderPanel();
   }
   function flyBetween(from, to) {
-    if (ui.view !== 'agencia') return;
+    if (!isOfficeView()) return;
     const a = document.querySelector(`[data-room="${from}"]`), b = document.querySelector(`[data-room="${to}"]`);
     if (!a || !b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
@@ -1069,7 +1071,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
   }
 
   function setPanelSize(sz) { office.size = sz; renderPanel(); }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && office.size === 'max' && ui.view === 'agencia' && !$('#taskDialog').open && !$('#viewDialog').open) setPanelSize('normal'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && office.size === 'max' && isOfficeView() && !$('#taskDialog').open && !$('#viewDialog').open) setPanelSize('normal'); });
 
   // ---- Responder con voz: dictado del navegador o, si no está permitido, el micrófono del teclado.
   const micBtn = (name, label = '🎤 Responder con voz') => `<button type="button" class="mic-btn" data-mic="${name}">${label}</button>`;
@@ -1103,7 +1105,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
     office.status[k] = 'trabajando'; office.activity[k] = { verb, text, t: Date.now() };
     if (ui.view === 'bandeja') renderView();
     // Mientras un agente trabaja, su ventana se abre en grande.
-    if (focus && ui.view === 'agencia' && k !== 'coordinacion') { office.open = k; office.tab = 'trabajo'; office.size = 'max'; renderPanel(); }
+    if (focus && isOfficeView() && k !== 'coordinacion') { office.open = k; office.tab = 'trabajo'; office.size = 'max'; renderPanel(); }
     refreshOffice();
     let out = null;
     try {
@@ -1209,6 +1211,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
       dest = dest || guessAgent(text + ' ' + files.map(f => f.name).join(' '));
     }
     project = project || matchProject(text);
+    if (w.taskId) { const tk = tasks.find(x => x.id === w.taskId); if (tk) { tk.agent = dest; if (tk.status === 'todo') tk.status = 'doing'; saveTasks(); } }
     logEvent('coordinacion', why || `Te paso: «${text.slice(0, 70)}${text.length > 70 ? '…' : ''}»`, true, dest);
     setBanner(`Entra: ${text.slice(0, 50)}${text.length > 50 ? '…' : ''} → ${AGENTS[dest].name}`);
     flyBetween('entrada', 'coordinacion'); setTimeout(() => flyBetween('coordinacion', dest), 700);
@@ -1648,14 +1651,18 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     });
     root.querySelectorAll('[data-team]').forEach(b => b.onclick = e => { e.stopPropagation(); sendTaskToTeam(b.dataset.team); });
   };
-  function sendTaskToTeam(id) {
+  // Lleva una tarea al equipo: si tiene agente, Valeria se la pasa directo a ese agente.
+  function workOnTask(id) {
     const t = tasks.find(x => x.id === id); if (!t) return;
-    office.work.coordinacion = { text: `${t.title}${t.notes ? '\n' + t.notes : ''}\n\n`, project: t.project, taskId: t.id };
     if (t.status === 'todo') { t.status = 'doing'; saveTasks(); }
-    setView('agencia'); openAgent('coordinacion', true);
+    if (!isOfficeView()) setView('inicio');
+    if (t.agent === 'bandeja') { office.work.bandeja.query = t.title; openAgent('bandeja', true); return; }
+    office.work.coordinacion = { text: `${t.title}${t.notes ? '\n' + t.notes : ''}\n\n`, project: t.project, taskId: t.id, to: t.agent && t.agent !== 'coordinacion' ? t.agent : '' };
+    openAgent('coordinacion', true);
     setTimeout(() => { const ta = $('#panel textarea'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }, 50);
-    toast('Explícale a Valeria qué necesitas y envíalo.');
+    toast(t.agent && t.agent !== 'coordinacion' ? `Revisa el encargo y envíaselo a ${AGENTS[t.agent].name}.` : 'Explícale a Valeria qué necesitas y envíalo.');
   }
+  function sendTaskToTeam(id) { workOnTask(id); }
 
   // Compone la pieza: fondo (IA o plantilla) + logos originales sin alterar + textos.
   async function runDesigner(fd) {
@@ -1764,7 +1771,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     const c = ui.comite, q = norm(c.q);
     const items = comiteItems();
     const comites = [...new Set(items.map(comiteOf))].sort((a, b) => a === 'Comité Alianza' ? -1 : b === 'Comité Alianza' ? 1 : a.localeCompare(b, 'es'));
-    const list = items.filter(t => (!c.which || comiteOf(t) === c.which) &&
+    const list = items.filter(t => (!c.only || cmtDest(t) === c.only) && (!c.which || comiteOf(t) === c.which) &&
       (c.estado === 'todos' || (c.estado === 'abiertos' ? t.estado !== 'resuelto' : t.estado === c.estado)) &&
       (!q || norm(t.title + ' ' + (t.responsable || '') + ' ' + (t.history || []).map(h => h.text).join(' ')).includes(q)));
     const order = { sinrespuesta: 0, pendiente: 1, curso: 2, resuelto: 3 };
@@ -1772,7 +1779,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     const groups = {};
     list.forEach(t => (groups[comiteOf(t)] = groups[comiteOf(t)] || []).push(t));
     const counts = Object.fromEntries(Object.keys(CST).map(k => [k, items.filter(t => (!c.which || comiteOf(t) === c.which) && t.estado === k).length]));
-    return `<h1>Comité</h1>
+    return `<div class="page-head"><span class="tc-ico" style="background:${c.only === 'alianza' ? '#5B3E8C' : '#95762F'}">${c.only === 'alianza' ? '🤝' : c.only === 'constructora' ? '🏗️' : '🗂️'}</span><div><h1>${c.only === 'alianza' ? 'Comité Alianza' : c.only === 'constructora' ? 'Comité con constructora' : 'Comité'}</h1></div></div>
       <p class="sub">Temas para llevar al <b>Comité Alianza</b> o al <b>comité con la constructora</b> de cada proyecto.</p>
       <form id="cmtAdd" class="quick">
         <div class="kind-seg">${['constructora', 'alianza'].map(k => `<button type="button" class="${(ui.comite.dest || 'constructora') === k ? 'active' : ''}" data-dest="${k}">${DEST[k].ico} ${DEST[k].label}</button>`).join('')}</div>
@@ -2083,6 +2090,371 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     <div class="card bandeja-card">${WORK.bandeja.html()}</div>`;
   views.bandeja.after = root => { WORK.bandeja.bind(root); autoInbox(); };
 
+  // ================================================================ v8: diseño con barra lateral, oficina en vivo y tablero de tareas
+  const isOfficeView = () => ui.view === 'agencia' || ui.view === 'inicio';
+  const userName = () => settings.delegate || 'Roberto Rocha';
+  const firstName = () => userName().split(' ')[0];
+  const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+  const avatarColor = n => ['#1A3867', '#95762F', '#2B5297', '#5B3E8C', '#2E7D4F', '#3E6DB5', '#B3261E'][[...String(n)].reduce((a, c) => a + c.charCodeAt(0), 0) % 7];
+  const isMine = t => !t.responsable || norm(t.responsable) === 'yo' || norm(t.responsable) === norm(userName()) || norm(t.responsable) === norm(firstName());
+
+  // Fila unificada: tareas generales y temas de comité
+  const EST = {
+    pendiente: { label: 'Pendiente', color: '#8A6410', bg: '#FBEFCB' },
+    proceso: { label: 'En proceso', color: '#1F4C94', bg: '#DCE7F8' },
+    sinrespuesta: { label: 'Sin respuesta', color: '#9C2A22', bg: '#FBE2DF' },
+    vencida: { label: 'Vencida', color: '#9C2A22', bg: '#FBE2DF' },
+    completada: { label: 'Completada', color: '#1E6B42', bg: '#D9F0E3' }
+  };
+  function rowOf(t) {
+    const today = todayStr(), cmt = isComite(t);
+    let estado;
+    if (cmt) estado = t.estado === 'resuelto' ? 'completada' : t.estado === 'sinrespuesta' ? 'sinrespuesta' : t.estado === 'curso' ? 'proceso' : 'pendiente';
+    else estado = t.status === 'done' ? 'completada' : (validDay(t.due) && t.due < today) ? 'vencida' : (t.status === 'doing' || t.status === 'review') ? 'proceso' : 'pendiente';
+    const tipo = cmt ? cmtDest(t) : 'tarea';
+    const ag = !cmt && t.agent && AGENTS[t.agent] ? t.agent : '';
+    const asignado = t.responsable && !isMine(t) ? t.responsable : ag ? AGENTS[ag].name : 'Yo';
+    return { t, id: t.id, tipo, title: t.title, project: t.project || 'General / AGI', asignado, agent: ag, due: validDay(t.due) ? t.due : '', estado };
+  }
+  const TIPO = { tarea: { ico: '✓', label: 'Tarea', color: '#2B5297' }, constructora: { ico: '🏗️', label: 'Comité constructora', color: '#95762F' }, alianza: { ico: '🤝', label: 'Comité Alianza', color: '#5B3E8C' } };
+  function allRows(f = {}) {
+    const q = norm(f.q || '');
+    return tasks.map(rowOf).filter(r =>
+      (!f.scope || f.scope === 'todas' || (f.scope === 'mias' ? r.asignado === 'Yo' : r.asignado !== 'Yo')) &&
+      (!f.project || r.project === f.project) && (!f.tipo || r.tipo === f.tipo) &&
+      (!f.estado ? true : f.estado === 'abiertas' ? r.estado !== 'completada' : r.estado === f.estado) &&
+      (!q || norm(r.title + ' ' + r.project + ' ' + r.asignado).includes(q)));
+  }
+  const rank = { vencida: 0, sinrespuesta: 1, pendiente: 2, proceso: 3, completada: 4 };
+  const sortRows = rows => rows.sort((a, b) => rank[a.estado] - rank[b.estado] || (a.due || '9').localeCompare(b.due || '9'));
+
+  function kpisHtml(rows) {
+    const c = k => rows.filter(r => r.estado === k).length;
+    const k = [
+      { n: rows.length, l: 'Total', ico: '☰', bg: '#2F6FDB' },
+      { n: c('pendiente') + c('vencida') + c('sinrespuesta'), l: 'Pendientes', ico: '◷', bg: '#E8A33D', sub: c('vencida') ? `${c('vencida')} vencidas` : '' },
+      { n: c('proceso'), l: 'En proceso', ico: '✓', bg: '#2E9E62' },
+      { n: c('completada'), l: 'Completadas', ico: '⚑', bg: '#8B4FCF' }
+    ];
+    return `<div class="kpis">${k.map(x => `<div class="kpi"><span class="kpi-ico" style="background:${x.bg}">${x.ico}</span><div><b>${x.n}</b><small>${x.l}${x.sub ? ` · <span class="red-t">${x.sub}</span>` : ''}</small></div></div>`).join('')}</div>`;
+  }
+  function filtersHtml(f) {
+    return `<div class="pills">
+      ${[['todas', 'Todas'], ['mias', 'Mis tareas'], ['equipo', 'Equipo']].map(([k, l]) => `<button class="pill ${f.scope === k ? 'active' : ''}" data-scope="${k}">${l}</button>`).join('')}
+      <select class="pill-sel" data-f="project" aria-label="Proyecto"><option value="">Proyectos</option>${projects.map(p => `<option ${p === f.project ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
+      <select class="pill-sel" data-f="tipo" aria-label="Tipo"><option value="">Tipo</option>${Object.entries(TIPO).map(([k, v]) => `<option value="${k}" ${k === f.tipo ? 'selected' : ''}>${v.ico} ${v.label}</option>`).join('')}</select>
+      <select class="pill-sel" data-f="estado" aria-label="Estado"><option value="">Estados</option><option value="abiertas" ${f.estado === 'abiertas' ? 'selected' : ''}>Abiertas</option>${Object.entries(EST).map(([k, v]) => `<option value="${k}" ${k === f.estado ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
+    </div>`;
+  }
+  function tableHtml(rows, { limit = 0, group = false } = {}) {
+    if (!rows.length) return '<div class="empty">No hay tareas con estos filtros.</div>';
+    const shown = limit ? rows.slice(0, limit) : rows;
+    const row = r => `<tr data-row="${esc(r.id)}" tabindex="0">
+        <td class="c-desc"><div class="cd"><span class="t-ico" style="color:${TIPO[r.tipo].color}" title="${TIPO[r.tipo].label}">${TIPO[r.tipo].ico}</span><span><b>${esc(r.title)}</b>${r.tipo !== 'tarea' ? `<small>${TIPO[r.tipo].label}</small>` : ''}</span></div></td>
+        <td class="c-proj" data-label="Proyecto">${esc(r.project)}</td>
+        <td class="c-asig" data-label="Asignado a"><span class="av" style="background:${r.agent ? AGENTS[r.agent].shirt : r.asignado === 'Yo' ? BRAND.azul : avatarColor(r.asignado)}">${esc(r.asignado === 'Yo' ? initials(userName()) : initials(r.asignado))}</span>${esc(r.asignado)}${r.agent ? ' <small class="ag-tag">IA</small>' : ''}</td>
+        <td class="c-date" data-label="Fecha límite">${r.due ? `📅 ${esc(new Date(r.due + 'T12:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }))}` : '<span class="sub">—</span>'}</td>
+        <td class="c-est" data-label="Estado"><span class="est" style="background:${EST[r.estado].bg};color:${EST[r.estado].color}">${EST[r.estado].label}</span></td>
+        <td class="c-act"><button class="dots" data-menu="${esc(r.id)}" aria-label="Acciones">•••</button></td>
+      </tr>`;
+    let body;
+    if (group) {
+      const g = {}; shown.forEach(r => (g[r.project] = g[r.project] || []).push(r));
+      body = Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([p, arr]) => `<tr class="grp"><td colspan="6"><b>${esc(p)}</b> <span class="sub">${arr.length} · ${arr.filter(r => r.estado !== 'completada').length} abiertas</span></td></tr>${arr.map(row).join('')}`).join('');
+    } else body = shown.map(row).join('');
+    return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Descripción</th><th>Proyecto</th><th>Asignado a</th><th>Fecha límite</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>${body}</tbody></table></div>
+      ${limit && rows.length > limit ? `<button class="btn btn-ghost btn-sm see-all" data-go="tareas">Ver las ${rows.length} →</button>` : ''}`;
+  }
+  function bindTable(root, f, rerender) {
+    root.querySelectorAll('[data-scope]').forEach(b => b.onclick = () => { f.scope = b.dataset.scope; rerender(); });
+    root.querySelectorAll('[data-f]').forEach(s => s.onchange = () => { f[s.dataset.f] = s.value; rerender(); });
+    const open = id => { const t = tasks.find(x => x.id === id); if (!t) return; isComite(t) ? openComite(id) : openTask(id); };
+    root.querySelectorAll('[data-row]').forEach(tr => { tr.onclick = e => { if (!e.target.closest('.dots')) open(tr.dataset.row); }; tr.onkeydown = e => { if (e.key === 'Enter') open(tr.dataset.row); }; });
+    root.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopPropagation(); rowMenu(b, b.dataset.menu, rerender); });
+    root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
+  }
+  function rowMenu(anchor, id, rerender) {
+    document.querySelector('.menu-pop')?.remove();
+    const t = tasks.find(x => x.id === id); if (!t) return;
+    const cmt = isComite(t), done = cmt ? t.estado === 'resuelto' : t.status === 'done';
+    const m = document.createElement('div'); m.className = 'menu-pop';
+    const cal = !cmt && validDay(t.due) ? googleCalendarUrl(t) : null;
+    m.innerHTML = `<button data-a="open">Abrir</button>
+      <button data-a="toggle">${done ? 'Reabrir' : (cmt ? 'Marcar resuelto' : 'Marcar completada')}</button>
+      ${!cmt && !done && t.agent !== 'bandeja' ? `<button data-a="work">✦ Trabajar con ${t.agent && AGENTS[t.agent] ? esc(AGENTS[t.agent].name) : 'el equipo'}</button>` : ''}
+      ${!cmt && !done ? '<button data-a="doing">Marcar en proceso</button>' : ''}
+      ${cal ? `<a href="${esc(cal)}" target="_blank" rel="noopener">Agregar a Google Calendar</a>` : ''}
+      <button data-a="del" class="danger">Eliminar</button>`;
+    document.body.appendChild(m);
+    const r = anchor.getBoundingClientRect();
+    m.style.top = Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 4) + 'px'; m.style.left = Math.max(8, r.right - m.offsetWidth) + 'px';
+    const close = () => { m.remove(); document.removeEventListener('click', outside, true); };
+    const outside = e => { if (!m.contains(e.target)) close(); };
+    setTimeout(() => document.addEventListener('click', outside, true), 0);
+    m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === 'open') { close(); return cmt ? openComite(id) : openTask(id); }
+      if (a === 'work') { close(); return workOnTask(id); }
+      if (a === 'del') return confirmClick(b, '¿Seguro? Toca otra vez', () => { tasks = tasks.filter(x => x.id !== id); saveTasks(); close(); rerender(); });
+      if (a === 'toggle') {
+        if (cmt) { const before = t.estado; t.estado = done ? 'curso' : 'resuelto'; t.status = t.estado === 'resuelto' ? 'done' : 'todo'; (t.history = t.history || []).push({ t: Date.now(), type: 'estado', text: `Estado: ${CST[t.estado].label}` }); if (before !== 'resuelto' && t.estado === 'resuelto') t.doneAt = Date.now(); }
+        else { t.status = done ? 'todo' : 'done'; if (!done) t.doneAt = Date.now(); }
+      }
+      if (a === 'doing') t.status = 'doing';
+      saveTasks(); close(); rerender();
+    });
+  }
+
+  // ---------------------------------------------------------------- Oficina de agentes en vivo
+  const HERO_AGENTS = ['coordinacion', 'bandeja', 'peticiones', 'textos', 'piezas'];
+  function agentLive(k) {
+    const r = agentLiveBase(k), n = tasks.filter(t => !isComite(t) && t.status !== 'done' && t.agent === k).length;
+    if (n && r.st !== 'Trabajando') r.text = `${n} tarea${n === 1 ? '' : 's'} asignada${n === 1 ? '' : 's'} · ${r.text}`;
+    return r;
+  }
+  function agentLiveBase(k) {
+    const a = AGENTS[k], act = office.activity[k];
+    if (office.status[k] && act) return { st: 'Trabajando', cls: 'work', text: `${act.verb.charAt(0) + act.verb.slice(1).toLowerCase()} ${act.text}` };
+    const today = todayStr(), open = tasks.filter(t => !isComite(t) && t.status !== 'done'), ib = office.inbox;
+    if (k === 'coordinacion') {
+      const v = open.filter(t => validDay(t.due) && t.due < today).length, h = open.filter(t => t.due === today).length, c = comiteItems().filter(t => t.estado !== 'resuelto').length;
+      return { st: 'En línea', cls: v ? 'alert' : 'ok', text: `Vigila ${open.length} tareas · ${v} vencidas · ${h} para hoy · ${c} temas de comité` };
+    }
+    if (k === 'bandeja') return ib ? { st: 'En línea', cls: 'ok', text: `Leyó tu bandeja ${ago(ib.at)}: ${ib.total} sin leer${(ib.derechos || []).length ? ` · ${ib.derechos.length} derechos de petición` : ''}` } : { st: 'En línea', cls: 'idle', text: 'Lista para resumir tu correo' };
+    if (k === 'peticiones') {
+      if (office.work.peticiones.step === 2) return { st: 'Te pregunta', cls: 'alert', text: 'Tiene preguntas antes de redactar un borrador' };
+      const ds = ((ib && ib.derechos) || []).filter(d => d.vence).sort((x, y) => x.vence.localeCompare(y.vence));
+      return ds.length ? { st: 'En línea', cls: businessDaysLeft(ds[0].vence) <= 3 ? 'alert' : 'ok', text: `Vigila ${ds.length} peticiones · la próxima vence ${fmtDate(ds[0].vence)}` } : { st: 'En línea', cls: 'idle', text: 'Sin derechos de petición por vencer' };
+    }
+    if (k === 'textos') return { st: 'En línea', cls: 'idle', text: 'Listo para revisar redacción y ortografía' };
+    if (k === 'piezas') return { st: 'En línea', cls: 'idle', text: `Listo para piezas informativas · ${logos.length} logos guardados` };
+    return { st: 'En línea', cls: 'idle', text: a.role };
+  }
+  function heroSvg() {
+    const W = 1400, H = 380, T = -90;
+    let s = `<svg viewBox="0 ${T} ${W} ${H - T}" class="hero-svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFD8F2"/><stop offset="1" stop-color="#EAF3FC"/></linearGradient>
+      <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9E1D3"/><stop offset="1" stop-color="#D8CCB8"/></linearGradient></defs>
+      <rect y="${T}" width="${W}" height="${H - T}" fill="#F3F6FA"/>`;
+    // ventanales con ciudad
+    for (let i = 0; i < 6; i++) {
+      const x = 40 + i * 225, w = 190;
+      if (i === 2 || i === 3) continue;
+      s += `<rect x="${x}" y="-60" width="${w}" height="274" rx="4" fill="url(#sky)"/>`;
+      for (let b = 0; b < 7; b++) { const bw = 16 + (b * 7 + i * 5) % 18, bh = 40 + (b * 31 + i * 17) % 90; s += `<rect x="${x + 6 + b * 26}" y="${214 - bh}" width="${bw}" height="${bh}" fill="${b % 2 ? '#9DBCE0' : '#B5CDE9'}"/>`; }
+      s += `<rect x="${x}" y="-60" width="${w}" height="274" rx="4" fill="none" stroke="#DDE6F1" stroke-width="6"/><line x1="${x + w / 2}" y1="-60" x2="${x + w / 2}" y2="214" stroke="#DDE6F1" stroke-width="4"/>`;
+    }
+    // columnas azules
+    [24, 248, 1128, 1352].forEach(x => s += `<rect x="${x}" y="${T}" width="26" height="${250 - T}" fill="#1A3867"/>`);
+    // muro central con logo
+    s += `<rect x="470" y="${T}" width="460" height="${250 - T}" fill="#FBFCFE"/><rect x="470" y="${T}" width="460" height="${250 - T}" fill="none" stroke="#E3E9F2"/>`;
+    s += `<g transform="translate(659 -84) scale(.75)"><rect x="0" y="40" width="18" height="44" fill="#95762F"/><rect x="24" y="18" width="20" height="66" fill="#C9A54C"/><rect x="50" y="0" width="22" height="84" fill="#1A3867"/><rect x="78" y="28" width="18" height="56" fill="#2B5297"/><path d="M-8 84 L120 84" stroke="#95762F" stroke-width="3"/></g>`;
+    s += `<text x="700" y="26" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="40" font-weight="800" fill="#1A3867" letter-spacing="-1">Alianza</text>
+      <text x="700" y="48" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="16" font-weight="600" fill="#2B5297">Grupo Inmobiliario</text>
+      <text x="700" y="74" text-anchor="middle" font-family="Caveat,cursive" font-size="24" font-weight="700" fill="#95762F">Juntos logramos más</text>`;
+    // piso
+    s += `<rect x="0" y="250" width="${W}" height="${H - 250}" fill="url(#floor)"/><rect x="0" y="248" width="${W}" height="4" fill="#CBBFA8"/>`;
+    // plantas
+    [[150, 236], [600, 238], [840, 238], [1270, 236]].forEach(([x, y]) => s += `<rect x="${x - 12}" y="${y}" width="24" height="22" rx="3" fill="#FFFFFF" stroke="#D9DEE6"/><path d="M${x} ${y} C ${x - 30} ${y - 30}, ${x - 10} ${y - 60}, ${x} ${y - 70} C ${x + 10} ${y - 60}, ${x + 30} ${y - 30}, ${x} ${y}" fill="#3C8D5A"/><path d="M${x} ${y} C ${x - 22} ${y - 20}, ${x - 34} ${y - 40}, ${x - 26} ${y - 52} M${x} ${y} C ${x + 22} ${y - 20}, ${x + 34} ${y - 40}, ${x + 26} ${y - 52}" stroke="#4FA66D" stroke-width="8" fill="none" stroke-linecap="round"/>`);
+    // escritorios y agentes
+    HERO_AGENTS.forEach((k, i) => {
+      const a = AGENTS[k], cx = 180 + i * 260, working = !!office.status[k];
+      s += `<g class="desk-g ${working ? 'working' : ''}">
+        <rect x="${cx - 34}" y="186" width="68" height="70" rx="14" fill="#1A3867"/>
+        <g class="bob"><rect x="${cx - 30}" y="196" width="60" height="64" rx="22" fill="${a.shirt}"/><circle cx="${cx + 10}" cy="212" r="4" fill="#C9A54C"/>
+        <circle cx="${cx}" cy="168" r="26" fill="#EBC9A3"/><path d="M${cx - 27} 166 a27 27 0 0 1 54 0 q-27 -16 -54 0z" fill="${a.hair}"/><circle cx="${cx - 9}" cy="170" r="2.8" fill="#2A2A2A"/><circle cx="${cx + 9}" cy="170" r="2.8" fill="#2A2A2A"/><path d="M${cx - 8} 181 q8 6 16 0" stroke="#9A5B3E" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
+        <rect x="${cx - 52}" y="214" width="70" height="46" rx="4" fill="#1C2742"/><rect x="${cx - 48}" y="218" width="62" height="38" rx="2" fill="${working ? '#3E6DB5' : '#2A3A5C'}" class="${working ? 'glow' : ''}"/>
+        <rect x="${cx - 20}" y="260" width="6" height="10" fill="#1C2742"/>
+        <rect x="${cx - 110}" y="268" width="220" height="14" rx="4" fill="#FFFFFF"/><rect x="${cx - 104}" y="282" width="208" height="72" fill="#F1E9DC"/><rect x="${cx - 104}" y="282" width="208" height="6" fill="#E2D6C2"/>
+      </g>`;
+    });
+    return s + '</svg>';
+  }
+  function heroHtml() {
+    const n = HERO_AGENTS.length, working = HERO_AGENTS.filter(k => office.status[k]).length;
+    return `<section class="hero" id="hero"><div class="hero-in">
+      ${heroSvg()}
+      <div class="hero-title"><span class="hero-ico">👥</span><div><b>Nuestra Oficina de Agentes</b><small>Equipo trabajando por tus proyectos</small></div></div>
+      <div class="hero-chip"><span class="dot pulse"></span>${n} agentes en línea${working ? ` · ${working} trabajando` : ''}</div>
+      ${HERO_AGENTS.map((k, i) => { const a = AGENTS[k], L = agentLive(k); return `<button class="hero-agent ${L.cls}" data-agent="${k}" style="left:${(180 + i * 260) / 14}%">
+          <span class="h-bubble">${office.status[k] ? '<i class="typing"><b></b><b></b><b></b></i>' : ''}${esc(L.text)}</span>
+          <span class="h-plate"><b>${esc(a.name)}</b><small>${esc(a.role)}</small><em><span class="dot"></span>${esc(L.st)}</em></span>
+        </button>`; }).join('')}
+    </div></section>`;
+  }
+  function renderHero() { const h = $('#hero'); if (!h) return; h.outerHTML = heroHtml(); bindHero(); }
+  function bindHero() { document.querySelectorAll('#hero [data-agent]').forEach(b => b.onclick = () => openAgent(b.dataset.agent, true)); }
+
+  // ---------------------------------------------------------------- Consultas a Valeria
+  office.consultas = store.get('consultas', []);
+  function saveConsultas() { store.set('consultas', office.consultas); if (HOST.db) HOST.db.doc('meta/consultas').set({ items: JSON.parse(JSON.stringify(office.consultas.slice(0, 30))) }).catch(dbFail); }
+  function consultasHtml() {
+    return `<section class="card ask-card">
+      <div class="ask-head"><span class="ask-ico">?</span><div><b>¿Tienes una duda?</b><small>Consulta o registra tu inquietud aquí. Responde Valeria con tus tareas y comités.</small></div></div>
+      <form id="askForm"><textarea name="q" rows="2" placeholder="Ej.: ¿Qué tengo pendiente con la constructora en Singular?"></textarea>
+        <div class="toolbar"><button class="btn btn-primary btn-sm ask-btn" ${office.status.coordinacion ? 'disabled' : ''}>💬 ${office.status.coordinacion ? 'Pensando…' : 'Crear consulta'}</button><button type="button" class="btn btn-ghost btn-sm" id="askTask">Guardar como tarea</button></div></form>
+      <div class="ask-recent"><div class="ar-head"><b>Tus consultas recientes</b></div>
+        ${office.consultas.length ? office.consultas.slice(0, 4).map((c, i) => `<button class="ar-item" data-cq="${i}"><span>💬</span><span><b>${esc(c.q.slice(0, 70))}</b><small>${esc(ago(c.t))}${c.a ? '' : ' · sin respuesta'}</small></span></button>`).join('') : '<p class="sub" style="margin:6px 0 0">Aún no has hecho consultas.</p>'}
+      </div></section>`;
+  }
+  function bindConsultas(root) {
+    const f = $('#askForm', root); if (!f) return;
+    f.onsubmit = async e => {
+      e.preventDefault(); const q = f.q.value.trim(); if (!q) return f.q.focus();
+      if (!hasClaude()) return toast('Claude aún no está disponible.');
+      const ctx = tasks.filter(t => (isComite(t) ? t.estado !== 'resuelto' : t.status !== 'done')).slice(0, 150).map(t => { const r = rowOf(t); return `- [${TIPO[r.tipo].label}] ${r.title} | ${r.project} | ${r.asignado} | ${r.due || 'sin fecha'} | ${EST[r.estado].label}${isComite(t) && lastAvance(t) ? ' | último avance: ' + lastAvance(t).text.slice(0, 120) : ''}`; }).join('\n');
+      const ib = office.inbox ? `Bandeja (${ago(office.inbox.at)}): ${office.inbox.resumen}` : '';
+      const ans = await work('coordinacion', { verb: 'RESPONDE', text: q.slice(0, 50), title: 'Consulta', saveAs: null, focus: false, fn: () => askClaude(`Eres Valeria, coordinadora del equipo de la Coordinación de Proyectos de Alianza Grupo Inmobiliario (administración de propiedad horizontal en Colombia). Responde la consulta de ${firstName()} de forma breve, clara y práctica, en español de Colombia, usando SOLO la información de sus tareas, temas de comité y bandeja. Si la información no alcanza, dilo y sugiere qué registrar. Hoy es ${todayStr()}.`, `CONSULTA: ${q}\n\nTAREAS Y TEMAS ABIERTOS:\n${ctx || 'ninguno'}\n\n${ib}`) });
+      office.consultas.unshift({ t: Date.now(), q, a: ans || '' }); office.consultas = office.consultas.slice(0, 30); saveConsultas();
+      renderView(); if (ans) showConsulta(0);
+    };
+    $('#askTask', root).onclick = () => { const q = f.q.value.trim(); if (!q) return f.q.focus(); tasks.push({ id: uid(), created: Date.now(), status: 'todo', title: q.slice(0, 160), notes: q.length > 160 ? q : '', project: matchProject(q), category: guessCat(q), priority: 'media', due: '', time: '', remind: '' }); saveTasks(); office.consultas.unshift({ t: Date.now(), q, a: '(Guardada como tarea)' }); saveConsultas(); toast('Guardada como tarea.'); renderView(); };
+    root.querySelectorAll('[data-cq]').forEach(b => b.onclick = () => showConsulta(Number(b.dataset.cq)));
+  }
+  function showConsulta(i) {
+    const c = office.consultas[i]; if (!c) return; const d = $('#viewDialog');
+    d.innerHTML = `<div class="vd"><header><div><b>${esc(c.q)}</b><small>${esc(new Date(c.t).toLocaleString('es-CO', { timeZone: TZ }))}</small></div><button class="p-close" id="cqClose">×</button></header><div class="output">${esc(c.a || 'Sin respuesta.')}</div></div>`;
+    if (!d.open) d.showModal(); $('#cqClose', d).onclick = () => d.close();
+  }
+
+  // ---------------------------------------------------------------- Vista Inicio
+  ui.home = { scope: 'todas', project: '', tipo: '', estado: 'abiertas', q: '' };
+  // Franja de atajos: recordatorios, entregables por aprobar, comité y correo.
+  function stripHtml() {
+    const today = todayStr(), open = tasks.filter(t => !isComite(t) && t.status !== 'done');
+    const late = open.filter(t => validDay(t.due) && t.due < today).length, hoy = open.filter(t => t.due === today).length;
+    const next = open.filter(t => validDay(t.due) && t.due >= today && t.remind !== '' && t.remind != null).sort((a, b) => (a.due + (a.time || '')).localeCompare(b.due + (b.time || '')))[0];
+    const cmt = comiteItems().filter(t => t.estado !== 'resuelto'), sinr = cmt.filter(t => t.estado === 'sinrespuesta').length;
+    const ib = office.inbox, pend = office.pending.length;
+    const card = (go, ico, big, small, tone = '') => `<button class="st-card ${tone}" data-go="${go}"><span class="st-ico" aria-hidden="true">${ico}</span><span><b>${big}</b><small>${small}</small></span></button>`;
+    return card('recordatorios', '🔔', late ? `${late} vencida${late === 1 ? '' : 's'} · ${hoy} hoy` : `${hoy} para hoy`, next ? `Próximo aviso: ${esc(next.title.slice(0, 38))}` : 'Recordatorios y fechas', late ? 'red' : hoy ? 'gold' : '') +
+      card('repo', '✓', `${pend} por aprobar`, 'Entregables del equipo', pend ? 'blue' : '') +
+      card('comite', '🗂️', `${cmt.length} tema${cmt.length === 1 ? '' : 's'} de comité`, sinr ? `<span class="dot" style="background:#B3261E"></span> ${sinr} sin respuesta` : 'Semáforo al día', sinr ? 'red' : '') +
+      card('bandeja', '✉️', ib ? `${ib.total || 0} sin leer` : 'Correo', ib ? `Resumen ${esc(ago(ib.at))}` : 'Sofía lo resume en solo lectura');
+  }
+  function homeTasksHtml() {
+    const f = ui.home, rows = sortRows(allRows(f));
+    return `<div class="tc-head"><span class="tc-ico">✓</span><div><h2>Tareas</h2><small>Gestiona y da seguimiento a todas tus tareas, las de tu equipo y las de comité</small></div>
+            <label class="search"><span>🔍</span><input id="hQ" placeholder="Buscar tareas…" value="${esc(f.q)}"></label></div>
+          ${kpisHtml(allRows({ ...f, estado: '' }))}
+          ${filtersHtml(f)}
+          ${tableHtml(rows, { limit: 8 })}`;
+  }
+  // Redibuja solo el recuadro de tareas (sin tocar la oficina ni el panel del agente).
+  function renderHomeTasks(force = false) {
+    const el = $('#homeTasks'); if (!el) return;
+    const a = document.activeElement; if (!force && a && el.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+    el.innerHTML = homeTasksHtml(); bindHomeTasks(el);
+  }
+  function bindHomeTasks(root) {
+    bindTable(root, ui.home, () => renderHomeTasks(true));
+    const q = $('#hQ', root); q.oninput = e => { ui.home.q = e.target.value; const el = $('#homeTasks'); el.innerHTML = homeTasksHtml(); bindHomeTasks(el); const n = $('#hQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  }
+  views.inicio = () => {
+    return `${heroHtml()}
+      <div class="h-strip" id="strip">${stripHtml()}</div>
+      <div class="home-grid">
+        <section class="card tasks-card" id="homeTasks">${homeTasksHtml()}</section>
+        <div class="home-side">${consultasHtml()}</div>
+      </div>
+      <aside class="agent-panel" id="panel" hidden></aside>`;
+  };
+  views.inicio.after = root => {
+    bindHero();
+    const stp = $('#strip', root); if (stp) stp.onclick = e => {
+      const b = e.target.closest('[data-go]'); if (!b) return;
+      const g = b.dataset.go;
+      if (g === 'recordatorios') { ui.tt.estado = 'abiertas'; return setView('tareas'); }
+      if (g === 'comite') { ui.comite.only = ''; }
+      setView(g);
+    };
+    bindHomeTasks($('#homeTasks', root));
+    bindConsultas(root); renderPanel(); autoInbox();
+  };
+
+  // ---------------------------------------------------------------- Vista Tareas (tablero completo)
+  ui.tt = { scope: 'todas', project: '', tipo: '', estado: 'abiertas', q: '', group: false };
+  const tareasQuick = views.tareas;
+  views.tareas = () => {
+    const f = ui.tt, rows = sortRows(allRows(f));
+    const full = tareasQuick();
+    const quick = full.slice(full.indexOf('<form id="quickTask"'), full.indexOf('</form>', full.indexOf('<form id="quickTask"')) + 7);
+    return `<div class="page-head"><span class="tc-ico">✓</span><div><h1>Tareas</h1><p class="sub">Todo en un solo lugar: tus tareas, las de tu equipo y los temas de comité, por proyecto.</p></div></div>
+      <section class="card">${quick}</section>
+      <section class="card tasks-card">
+        <div class="tc-head"><div class="seg seg-sm"><button class="${!f.group ? 'active' : ''}" data-grp="0">Lista</button><button class="${f.group ? 'active' : ''}" data-grp="1">Por proyecto</button></div>
+          <label class="search"><span>🔍</span><input id="tQ2" placeholder="Buscar tareas…" value="${esc(f.q)}"></label>
+          <button class="btn btn-ghost btn-sm" id="btnIcsAll">📅 Exportar al calendario</button></div>
+        ${kpisHtml(allRows({ ...f, estado: '' }))}
+        ${filtersHtml(f)}
+        ${tableHtml(rows, { group: f.group })}
+      </section>`;
+  };
+  const tareasQuickAfter = tareasQuick.after;
+  views.tareas.after = root => {
+    // Reutiliza la lógica del formulario rápido (tarea / comité constructora / comité Alianza)
+    const fake = document.createElement('div'); fake.innerHTML = '<input id="tProject"><input id="tCat"><input id="tQ"><button id="btnIcsAll"></button>';
+    const proxy = { querySelector: s => root.querySelector(s) || fake.querySelector(s), querySelectorAll: s => root.querySelectorAll(s) };
+    tareasQuickAfter(Object.assign(Object.create(root), proxy));
+    const f = ui.tt;
+    bindTable(root, f, () => renderView());
+    root.querySelectorAll('[data-grp]').forEach(b => b.onclick = () => { f.group = b.dataset.grp === '1'; renderView(); });
+    const q = $('#tQ2', root); q.oninput = e => { f.q = e.target.value; renderView(); const n = $('#tQ2'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+    $('#btnIcsAll', root).onclick = () => { const list = tasks.filter(x => !isComite(x) && x.status !== 'done' && validDay(x.due)); if (!list.length) return toast('No hay tareas con fecha.'); downloadIcs(list, 'tareas-alianza.ics'); };
+  };
+
+  // ---------------------------------------------------------------- Vista Reportes
+  views.reportes = () => {
+    const today = todayStr();
+    const data = projects.map(p => {
+      const its = tasks.filter(t => (t.project || 'General / AGI') === p), rows = its.map(rowOf), open = rows.filter(r => r.estado !== 'completada');
+      const avs = its.flatMap(t => (t.history || []).filter(h => h.type !== 'creado')).sort((a, b) => b.t - a.t);
+      return { p, total: rows.length, open: open.length, venc: rows.filter(r => r.estado === 'vencida').length, sinr: rows.filter(r => r.estado === 'sinrespuesta').length, cons: open.filter(r => r.tipo === 'constructora').length, ali: open.filter(r => r.tipo === 'alianza').length, done7: its.filter(t => t.doneAt > Date.now() - 7 * 864e5).length, last: avs[0] };
+    }).filter(d => d.total).sort((a, b) => b.venc + b.sinr - (a.venc + a.sinr) || b.open - a.open);
+    const all = tasks.map(rowOf);
+    return `<div class="page-head"><span class="tc-ico" style="background:#8B4FCF">▥</span><div><h1>Reportes</h1><p class="sub">Cómo va cada proyecto. Corte del ${esc(new Date().toLocaleDateString('es-CO', { dateStyle: 'long', timeZone: TZ }))}.</p></div></div>
+      <section class="card">${kpisHtml(all)}
+        <div class="toolbar"><button class="btn btn-gold btn-sm" id="rpXlsx">⬇️ Excel de todas las tareas</button><span class="sub" style="margin:0">Temas de comité:</span><button class="btn btn-ghost btn-sm" data-exp="xlsx">Excel</button><button class="btn btn-ghost btn-sm" data-exp="pdf">PDF</button><button class="btn btn-ghost btn-sm" data-exp="txt">Texto</button></div></section>
+      <section class="card"><div class="tbl-wrap"><table class="tbl rep"><thead><tr><th>Proyecto</th><th>Abiertas</th><th>Vencidas</th><th>Sin respuesta</th><th>🏗️ Constructora</th><th>🤝 Alianza</th><th>Cerradas (7 días)</th><th>Último avance</th></tr></thead>
+        <tbody>${data.map(d => `<tr data-proj="${esc(d.p)}" tabindex="0"><td class="c-desc"><b>${esc(d.p)}</b></td><td data-label="Abiertas">${d.open}</td><td data-label="Vencidas">${d.venc ? `<span class="est" style="background:${EST.vencida.bg};color:${EST.vencida.color}">${d.venc}</span>` : 0}</td><td data-label="Sin respuesta">${d.sinr ? `<span class="est" style="background:${EST.sinrespuesta.bg};color:${EST.sinrespuesta.color}">${d.sinr}</span>` : 0}</td><td data-label="Constructora">${d.cons}</td><td data-label="Alianza">${d.ali}</td><td data-label="Cerradas 7 días">${d.done7}</td><td data-label="Último avance" class="sub">${d.last ? esc(fmtDate(ymd(new Date(d.last.t).toISOString()))) + ': ' + esc(d.last.text.slice(0, 60)) : '—'}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Sin datos todavía.</td></tr>'}</tbody></table></div></section>`;
+  };
+  views.reportes.after = root => {
+    root.querySelectorAll('[data-proj]').forEach(tr => tr.onclick = () => { ui.proyecto = tr.dataset.proj; setView('proyectos'); });
+    root.querySelectorAll('[data-exp]').forEach(b => b.onclick = () => { ui.comite.which = ''; ui.comite.estado = 'abiertos'; exportComite(b.dataset.exp); });
+    $('#rpXlsx', root).onclick = async () => {
+      try {
+        await loadScript(LIBS.xlsx[0]); const X = window.XLSX;
+        const ws = X.utils.json_to_sheet(sortRows(tasks.map(rowOf)).map(r => ({ 'Tipo': TIPO[r.tipo].label, 'Descripción': r.title, 'Proyecto': r.project, 'Asignado a': r.asignado === 'Yo' ? userName() : r.asignado, 'Fecha límite': r.due, 'Estado': EST[r.estado].label })));
+        ws['!cols'] = [20, 60, 22, 20, 14, 14].map(w => ({ wch: w }));
+        const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Tareas');
+        saveFile(`tareas-alianza-${todayStr()}.xlsx`, new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      } catch (e) { toast('No se pudo exportar: ' + (e?.message || e)); }
+    };
+  };
+
+  // ---------------------------------------------------------------- Campana de avisos
+  function bellItems() {
+    const today = todayStr(), out = [];
+    tasks.forEach(t => { const r = rowOf(t); if (r.estado === 'vencida') out.push({ id: t.id, ico: '⚠️', text: t.title, sub: `Vencida · ${t.project}` }); else if (!isComite(t) && t.status !== 'done' && t.due === today) out.push({ id: t.id, ico: '📅', text: t.title, sub: `Hoy${t.time ? ' ' + t.time : ''} · ${t.project}` }); else if (r.estado === 'sinrespuesta') out.push({ id: t.id, ico: '⏳', text: t.title, sub: `Sin respuesta · ${comiteOf(t)}` }); });
+    ((office.inbox && office.inbox.derechos) || []).filter(d => d.vence && businessDaysLeft(d.vence) <= 3).forEach(d => out.push({ url: d.url, ico: '⚖️', text: d.asunto, sub: `Derecho de petición · vence ${fmtDate(d.vence)}` }));
+    return out;
+  }
+  function renderBell() {
+    const n = bellItems().length, b = $('#bellN');
+    if (b) { b.textContent = n > 9 ? '9+' : n; b.hidden = !n; }
+  }
+  function openBell(btn) {
+    document.querySelector('.menu-pop')?.remove();
+    const items = bellItems(), m = document.createElement('div'); m.className = 'menu-pop bell-pop';
+    m.innerHTML = `<div class="bp-head"><b>Avisos</b><small>${items.length}</small></div>${items.length ? items.slice(0, 12).map((x, i) => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener"><span>${x.ico}</span><span><b>${esc(x.text)}</b><small>${esc(x.sub)}</small></span></a>` : `<button data-bi="${i}"><span>${x.ico}</span><span><b>${esc(x.text)}</b><small>${esc(x.sub)}</small></span></button>`).join('') : '<p class="sub" style="padding:8px 12px">Nada urgente. ¡Al día!</p>'}`;
+    document.body.appendChild(m);
+    const r = btn.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px';
+    const close = () => { m.remove(); document.removeEventListener('click', outside, true); };
+    const outside = e => { if (!m.contains(e.target) && e.target !== btn) close(); };
+    setTimeout(() => document.addEventListener('click', outside, true), 0);
+    m.querySelectorAll('[data-bi]').forEach(b => b.onclick = () => { const x = items[Number(b.dataset.bi)]; close(); const t = tasks.find(y => y.id === x.id); if (t) isComite(t) ? openComite(t.id) : openTask(t.id); });
+  }
+
   function renderCmdbar() { const b = $('#cmdbar'); if (b) b.hidden = true; }
 
   // ---------------------------------------------------------------- Vista Repositorio
@@ -2251,7 +2623,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     fillProjectSelect();
     if (!projects.includes(t.project)) form.project.insertAdjacentHTML('beforeend', `<option>${esc(t.project)}</option>`);
     form.category.innerHTML = catOptions(t.category || guessCat(t.title || ''));
-    for (const k of ['title', 'project', 'status', 'priority', 'due', 'time', 'remind', 'notes']) form[k].value = t[k] ?? '';
+    for (const k of ['title', 'project', 'agent', 'status', 'priority', 'due', 'time', 'remind', 'notes', 'responsable']) form[k].value = t[k] ?? '';
     $('#taskSteps').innerHTML = (t.steps && t.steps.length ? `<b>Cómo proceder</b><ol>${t.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '') +
       (t.legalDue ? `<div class="notice">Plazo legal: vence el <b>${esc(fmtDate(t.legalDue))}</b> (radicado ${esc(fmtDate(t.received))}).</div>` : '') +
       (t.input && t.input !== t.title ? `<details><summary>Texto original</summary><div class="output">${esc(t.input)}</div></details>` : '');
@@ -2282,16 +2654,24 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
   $('#btnNewTask').onclick = () => openTask(null);
 
   // ---------------------------------------------------------------- Navegación
-  function setView(v) { ui.view = v; ui.receipts = []; render(); window.scrollTo(0, 0); }
+  function setView(v) { ui.view = v; ui.receipts = []; document.body.classList.remove('nav-open'); document.querySelector('.menu-pop')?.remove(); render(); window.scrollTo(0, 0); }
   function renderView() {
     const root = $('#view');
-    root.classList.toggle('wide', ui.view === 'agencia');
+    root.classList.toggle('wide', isOfficeView() || ui.view === 'inicio');
     root.innerHTML = views[ui.view]();
     views[ui.view].after?.(root);
-    document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view));
+    document.querySelectorAll('#sidebar [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view && (b.dataset.dest || '') === (ui.view === 'comite' ? (ui.comite.only || '') : '')));
+    const hn = $('#helloName'); if (hn) hn.textContent = firstName();
+    const un = $('#userName'); if (un) un.textContent = userName();
+    const ua = $('#userAv'); if (ua) ua.textContent = initials(userName());
+    renderBell();
   }
   function render() { renderView(); renderCmdbar(); }
-  document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => setView(b.dataset.view));
+  document.querySelectorAll('#sidebar [data-view]').forEach(b => b.onclick = () => { if (b.dataset.view === 'comite') { ui.comite.only = b.dataset.dest || ''; ui.comite.dest = b.dataset.dest || ui.comite.dest; ui.comite.which = ''; } if (b.dataset.view === 'proyectos') ui.proyecto = null; setView(b.dataset.view); });
+  $('#menuBtn').onclick = () => document.body.classList.toggle('nav-open');
+  $('#navScrim').onclick = () => document.body.classList.remove('nav-open');
+  $('#bellBtn').onclick = e => openBell(e.currentTarget);
+  setInterval(() => { if (ui.view === 'inicio' && !document.hidden) renderHero(); renderBell(); }, 30000);
   $('#btnSettings').onclick = () => setView('ajustes');
 
   render();
