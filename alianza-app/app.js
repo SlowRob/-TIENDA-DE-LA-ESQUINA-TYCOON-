@@ -2623,11 +2623,13 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     fillProjectSelect();
     if (!projects.includes(t.project)) form.project.insertAdjacentHTML('beforeend', `<option>${esc(t.project)}</option>`);
     form.category.innerHTML = catOptions(t.category || guessCat(t.title || ''));
-    for (const k of ['title', 'project', 'agent', 'status', 'priority', 'due', 'time', 'remind', 'notes', 'responsable']) form[k].value = t[k] ?? '';
+    for (const k of ['title', 'project', 'agent', 'status', 'priority', 'due', 'time', 'remind', 'notes', 'responsable']) form[k].value = t[k] ?? ({ status: 'todo', priority: 'media' }[k] || '');
     $('#taskSteps').innerHTML = (t.steps && t.steps.length ? `<b>Cómo proceder</b><ol>${t.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '') +
       (t.legalDue ? `<div class="notice">Plazo legal: vence el <b>${esc(fmtDate(t.legalDue))}</b> (radicado ${esc(fmtDate(t.received))}).</div>` : '') +
       (t.input && t.input !== t.title ? `<details><summary>Texto original</summary><div class="output">${esc(t.input)}</div></details>` : '');
     $('#taskDialogTitle').textContent = id ? 'Editar tarea' : 'Nueva tarea';
+    $('#taskDialogSub').textContent = id ? `${t.project || 'General / AGI'} · creada ${t.created ? new Date(t.created).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ }) : ''}` : 'Completa los datos y guarda';
+    $('.tdlg-body', dlg).scrollTop = 0;
     $('#btnDeleteTask').hidden = !id;
     $('#btnCalTask').hidden = !id || !t.due;
     if (id && t.due) $('#btnCalTask').href = googleCalendarUrl(t);

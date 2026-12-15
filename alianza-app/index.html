@@ -44,55 +44,71 @@
     <main id="view"></main>
   </div>
 
-  <dialog id="taskDialog">
+  <dialog id="taskDialog" class="tdlg">
     <form method="dialog" id="taskForm">
-      <h2 id="taskDialogTitle">Nueva tarea</h2>
-      <label>Título<input name="title" required maxlength="160"></label>
-      <label>Proyecto<select name="project"></select></label>
-      <div class="row">
-        <label>Estado
-          <select name="status">
-            <option value="todo">Por hacer</option>
-            <option value="doing">En curso</option>
-            <option value="review">En revisión</option>
-            <option value="done">Hecho</option>
-          </select>
-        </label>
-        <label>Prioridad
-          <select name="priority">
-            <option value="alta">Alta</option>
-            <option value="media" selected>Media</option>
-            <option value="baja">Baja</option>
-          </select>
-        </label>
+      <header class="tdlg-head">
+        <span class="tc-ico">✓</span>
+        <div class="tdlg-tt"><h2 id="taskDialogTitle">Nueva tarea</h2><small id="taskDialogSub">Completa los datos y guarda</small></div>
+        <button value="cancel" class="tdlg-x" formnovalidate aria-label="Cerrar">×</button>
+      </header>
+      <div class="tdlg-body">
+        <label class="tdlg-title">Descripción<input name="title" required maxlength="160" placeholder="¿Qué hay que hacer?"></label>
+        <div class="tdlg-grid">
+          <label>Proyecto<select name="project"></select></label>
+          <label>Categoría<select name="category"></select></label>
+        </div>
+
+        <section class="tdlg-sec">
+          <h3>Estado</h3>
+          <div class="pick-pills" role="radiogroup" aria-label="Estado">
+            <label class="pp" style="--c:#C99A2E;--bg:#FBF3DE"><input type="radio" name="status" value="todo" checked><span>Pendiente</span></label>
+            <label class="pp" style="--c:#2B5297;--bg:#E8EEF8"><input type="radio" name="status" value="doing"><span>En proceso</span></label>
+            <label class="pp" style="--c:#5B3E8C;--bg:#EFE9F8"><input type="radio" name="status" value="review"><span>En revisión</span></label>
+            <label class="pp" style="--c:#1E6B42;--bg:#D9F0E3"><input type="radio" name="status" value="done"><span>Completada</span></label>
+          </div>
+          <h3>Prioridad</h3>
+          <div class="pick-pills" role="radiogroup" aria-label="Prioridad">
+            <label class="pp" style="--c:#B3261E;--bg:#FBE9E7"><input type="radio" name="priority" value="alta"><span>Alta</span></label>
+            <label class="pp" style="--c:#95762F;--bg:#F4EEDF"><input type="radio" name="priority" value="media" checked><span>Media</span></label>
+            <label class="pp" style="--c:#5B6782;--bg:#EEF1F6"><input type="radio" name="priority" value="baja"><span>Baja</span></label>
+          </div>
+        </section>
+
+        <section class="tdlg-sec">
+          <h3>📅 Fecha y aviso</h3>
+          <div class="tdlg-grid three">
+            <label>Fecha límite<input type="date" name="due" min="2020-01-01" max="2099-12-31"></label>
+            <label>Hora<input type="time" name="time"></label>
+            <label>Recordarme
+              <select name="remind">
+                <option value="">Sin recordatorio</option>
+                <option value="0">A la hora</option>
+                <option value="30">30 min antes</option>
+                <option value="120">2 horas antes</option>
+                <option value="1440">1 día antes</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="tdlg-sec">
+          <h3>👤 Responsable</h3>
+          <div class="tdlg-grid">
+            <label>Asignado a<input name="responsable" placeholder="Vacío = yo"></label>
+            <label>Agente de IA<select name="agent"><option value="">Sin asignar</option><option value="coordinacion">Valeria · Coordinación</option><option value="peticiones">Daniela · Derechos de petición</option><option value="piezas">Mateo · Piezas informativas</option><option value="textos">Tomás · Textos</option><option value="bandeja">Sofía · Correo</option></select></label>
+          </div>
+        </section>
+
+        <div id="taskSteps" class="task-steps"></div>
+        <label>Notas<textarea name="notes" rows="3" placeholder="Detalles, contactos, enlaces…"></textarea></label>
       </div>
-      <div class="row">
-        <label>Vence<input type="date" name="due" min="2020-01-01" max="2099-12-31"></label>
-        <label>Hora<input type="time" name="time"></label>
-      </div>
-      <label>Categoría<select name="category"></select></label>
-      <div class="row">
-        <label>Asignado a<input name="responsable" placeholder="Vacío = yo"></label>
-        <label>Agente responsable<select name="agent"><option value="">Sin asignar</option><option value="coordinacion">Valeria · Coordinación</option><option value="peticiones">Daniela · Derechos de petición</option><option value="piezas">Mateo · Piezas informativas</option><option value="textos">Tomás · Textos</option><option value="bandeja">Sofía · Correo</option></select></label>
-      </div>
-      <label>Recordarme
-        <select name="remind">
-          <option value="">Sin recordatorio</option>
-          <option value="0">A la hora</option>
-          <option value="30">30 min antes</option>
-          <option value="120">2 horas antes</option>
-          <option value="1440">1 día antes</option>
-        </select>
-      </label>
-      <div id="taskSteps" class="task-steps"></div>
-      <label>Notas<textarea name="notes" rows="3"></textarea></label>
-      <div class="dialog-actions">
+      <footer class="dialog-actions tdlg-foot">
         <button type="button" class="btn btn-ghost danger" id="btnDeleteTask" hidden>Eliminar</button>
+        <a class="btn btn-ghost" id="btnCalTask" target="_blank" rel="noopener" hidden>📅 Google Calendar</a>
         <span class="spacer"></span>
-        <a class="btn btn-ghost" id="btnCalTask" target="_blank" rel="noopener" hidden>📅 Calendario</a>
         <button value="cancel" class="btn btn-ghost" formnovalidate>Cancelar</button>
-        <button value="save" class="btn btn-primary">Guardar</button>
-      </div>
+        <button value="save" class="btn btn-gold">Guardar tarea</button>
+      </footer>
     </form>
   </dialog>
 

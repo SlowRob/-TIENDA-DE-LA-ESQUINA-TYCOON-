@@ -826,6 +826,51 @@ main#view, main.wide { max-width: 1480px; padding: 4px 24px 32px; margin: 0 auto
 .ag-tag { font-size: 10px; font-weight: 700; color: var(--dorado); background: var(--dorado-claro); border-radius: 5px; padding: 1px 5px; margin-left: 4px; }
 @media (max-width: 900px) { .h-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .st-ico { display: none; } }
 
+/* ------------------------------------------------ v8.2: diálogo de tarea con el diseño de la app */
+dialog { background: var(--blanco); color: var(--texto); color-scheme: light; }
+dialog::backdrop { background: rgba(14, 29, 56, .55); backdrop-filter: blur(2px); }
+.tdlg { width: min(680px, 96vw); max-height: min(92vh, 860px); border-radius: 20px; overflow: hidden; box-shadow: 0 24px 70px rgba(14, 29, 56, .35); }
+.tdlg[open] { display: flex; flex-direction: column; }
+.tdlg form { padding: 0; display: flex; flex-direction: column; min-height: 0; max-height: inherit; }
+.tdlg-head { display: flex; align-items: center; gap: 14px; padding: 18px 22px; background: linear-gradient(120deg, #13294D, var(--azul) 60%, #24467F); color: #fff; border-bottom: 3px solid var(--dorado); }
+.tdlg-head .tc-ico { width: 42px; height: 42px; font-size: 20px; background: var(--dorado); }
+.tdlg-tt { flex: 1; min-width: 0; }
+.tdlg-tt h2 { margin: 0; font-size: 20px; color: #fff; }
+.tdlg-tt small { display: block; color: #C9D6EA; font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tdlg-x { width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; flex: none; }
+.tdlg-x:hover { background: rgba(255,255,255,.12); }
+.tdlg-body { padding: 18px 22px 6px; overflow-y: auto; flex: 1; min-height: 0; background: var(--fondo); }
+.tdlg label { font-size: 12.5px; font-weight: 600; color: var(--azul); margin-bottom: 12px; letter-spacing: .1px; }
+.tdlg input:not([type=radio]), .tdlg select, .tdlg textarea { margin-top: 5px; padding: 10px 12px; border: 1.5px solid #CBD6E8; border-radius: 12px; background: var(--blanco); color: var(--texto); font-size: 14.5px; min-height: 42px; }
+.tdlg input:focus, .tdlg select:focus, .tdlg textarea:focus { outline: none; border-color: var(--dorado); box-shadow: 0 0 0 3px rgba(149, 118, 47, .18); }
+.tdlg-title input { font-size: 16px; font-weight: 600; min-height: 48px; }
+.tdlg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.tdlg-grid.three { grid-template-columns: 1.2fr .8fr 1.2fr; }
+.tdlg-sec { background: var(--blanco); border: 1px solid var(--borde); border-radius: 16px; padding: 12px 14px 2px; margin: 2px 0 14px; box-shadow: var(--sombra); }
+.tdlg-sec h3 { margin: 2px 0 8px; font-size: 13px; color: var(--texto-2); font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
+.pick-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.tdlg .pp { margin: 0; cursor: pointer; }
+.pp input { position: absolute; opacity: 0; pointer-events: none; }
+.pp span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--borde); background: var(--blanco); color: var(--texto-2); font-size: 13.5px; font-weight: 600; transition: background .15s, border-color .15s; }
+.pp span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); opacity: .45; }
+.pp:hover span { border-color: var(--c); }
+.pp input:checked + span { background: var(--bg); border-color: var(--c); color: var(--c); }
+.pp input:checked + span::before { opacity: 1; }
+.pp input:focus-visible + span { box-shadow: 0 0 0 3px rgba(149, 118, 47, .25); }
+.tdlg .task-steps:empty { display: none; }
+.tdlg-foot { margin: 0; padding: 12px 22px; background: var(--blanco); border-top: 1px solid var(--borde); }
+.tdlg-foot .btn { min-height: 40px; }
+.tdlg-foot .btn-gold { padding: 9px 20px; box-shadow: 0 4px 12px rgba(149, 118, 47, .3); }
+@media (max-width: 640px) {
+  .tdlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+  .tdlg-head { padding: 14px 16px; padding-top: calc(14px + env(safe-area-inset-top)); }
+  .tdlg-body { padding: 14px 16px 4px; }
+  .tdlg-grid, .tdlg-grid.three { grid-template-columns: 1fr; }
+  .tdlg-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  .tdlg-foot .spacer { display: none; }
+  .tdlg-foot .btn-gold { flex: 1; }
+}
+
 </style>
 
   <div class="nav-scrim" id="navScrim"></div>
@@ -860,55 +905,71 @@ main#view, main.wide { max-width: 1480px; padding: 4px 24px 32px; margin: 0 auto
     <main id="view"></main>
   </div>
 
-  <dialog id="taskDialog">
+  <dialog id="taskDialog" class="tdlg">
     <form method="dialog" id="taskForm">
-      <h2 id="taskDialogTitle">Nueva tarea</h2>
-      <label>Título<input name="title" required maxlength="160"></label>
-      <label>Proyecto<select name="project"></select></label>
-      <div class="row">
-        <label>Estado
-          <select name="status">
-            <option value="todo">Por hacer</option>
-            <option value="doing">En curso</option>
-            <option value="review">En revisión</option>
-            <option value="done">Hecho</option>
-          </select>
-        </label>
-        <label>Prioridad
-          <select name="priority">
-            <option value="alta">Alta</option>
-            <option value="media" selected>Media</option>
-            <option value="baja">Baja</option>
-          </select>
-        </label>
+      <header class="tdlg-head">
+        <span class="tc-ico">✓</span>
+        <div class="tdlg-tt"><h2 id="taskDialogTitle">Nueva tarea</h2><small id="taskDialogSub">Completa los datos y guarda</small></div>
+        <button value="cancel" class="tdlg-x" formnovalidate aria-label="Cerrar">×</button>
+      </header>
+      <div class="tdlg-body">
+        <label class="tdlg-title">Descripción<input name="title" required maxlength="160" placeholder="¿Qué hay que hacer?"></label>
+        <div class="tdlg-grid">
+          <label>Proyecto<select name="project"></select></label>
+          <label>Categoría<select name="category"></select></label>
+        </div>
+
+        <section class="tdlg-sec">
+          <h3>Estado</h3>
+          <div class="pick-pills" role="radiogroup" aria-label="Estado">
+            <label class="pp" style="--c:#C99A2E;--bg:#FBF3DE"><input type="radio" name="status" value="todo" checked><span>Pendiente</span></label>
+            <label class="pp" style="--c:#2B5297;--bg:#E8EEF8"><input type="radio" name="status" value="doing"><span>En proceso</span></label>
+            <label class="pp" style="--c:#5B3E8C;--bg:#EFE9F8"><input type="radio" name="status" value="review"><span>En revisión</span></label>
+            <label class="pp" style="--c:#1E6B42;--bg:#D9F0E3"><input type="radio" name="status" value="done"><span>Completada</span></label>
+          </div>
+          <h3>Prioridad</h3>
+          <div class="pick-pills" role="radiogroup" aria-label="Prioridad">
+            <label class="pp" style="--c:#B3261E;--bg:#FBE9E7"><input type="radio" name="priority" value="alta"><span>Alta</span></label>
+            <label class="pp" style="--c:#95762F;--bg:#F4EEDF"><input type="radio" name="priority" value="media" checked><span>Media</span></label>
+            <label class="pp" style="--c:#5B6782;--bg:#EEF1F6"><input type="radio" name="priority" value="baja"><span>Baja</span></label>
+          </div>
+        </section>
+
+        <section class="tdlg-sec">
+          <h3>📅 Fecha y aviso</h3>
+          <div class="tdlg-grid three">
+            <label>Fecha límite<input type="date" name="due" min="2020-01-01" max="2099-12-31"></label>
+            <label>Hora<input type="time" name="time"></label>
+            <label>Recordarme
+              <select name="remind">
+                <option value="">Sin recordatorio</option>
+                <option value="0">A la hora</option>
+                <option value="30">30 min antes</option>
+                <option value="120">2 horas antes</option>
+                <option value="1440">1 día antes</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="tdlg-sec">
+          <h3>👤 Responsable</h3>
+          <div class="tdlg-grid">
+            <label>Asignado a<input name="responsable" placeholder="Vacío = yo"></label>
+            <label>Agente de IA<select name="agent"><option value="">Sin asignar</option><option value="coordinacion">Valeria · Coordinación</option><option value="peticiones">Daniela · Derechos de petición</option><option value="piezas">Mateo · Piezas informativas</option><option value="textos">Tomás · Textos</option><option value="bandeja">Sofía · Correo</option></select></label>
+          </div>
+        </section>
+
+        <div id="taskSteps" class="task-steps"></div>
+        <label>Notas<textarea name="notes" rows="3" placeholder="Detalles, contactos, enlaces…"></textarea></label>
       </div>
-      <div class="row">
-        <label>Vence<input type="date" name="due" min="2020-01-01" max="2099-12-31"></label>
-        <label>Hora<input type="time" name="time"></label>
-      </div>
-      <label>Categoría<select name="category"></select></label>
-      <div class="row">
-        <label>Asignado a<input name="responsable" placeholder="Vacío = yo"></label>
-        <label>Agente responsable<select name="agent"><option value="">Sin asignar</option><option value="coordinacion">Valeria · Coordinación</option><option value="peticiones">Daniela · Derechos de petición</option><option value="piezas">Mateo · Piezas informativas</option><option value="textos">Tomás · Textos</option><option value="bandeja">Sofía · Correo</option></select></label>
-      </div>
-      <label>Recordarme
-        <select name="remind">
-          <option value="">Sin recordatorio</option>
-          <option value="0">A la hora</option>
-          <option value="30">30 min antes</option>
-          <option value="120">2 horas antes</option>
-          <option value="1440">1 día antes</option>
-        </select>
-      </label>
-      <div id="taskSteps" class="task-steps"></div>
-      <label>Notas<textarea name="notes" rows="3"></textarea></label>
-      <div class="dialog-actions">
+      <footer class="dialog-actions tdlg-foot">
         <button type="button" class="btn btn-ghost danger" id="btnDeleteTask" hidden>Eliminar</button>
+        <a class="btn btn-ghost" id="btnCalTask" target="_blank" rel="noopener" hidden>📅 Google Calendar</a>
         <span class="spacer"></span>
-        <a class="btn btn-ghost" id="btnCalTask" target="_blank" rel="noopener" hidden>📅 Calendario</a>
         <button value="cancel" class="btn btn-ghost" formnovalidate>Cancelar</button>
-        <button value="save" class="btn btn-primary">Guardar</button>
-      </div>
+        <button value="save" class="btn btn-gold">Guardar tarea</button>
+      </footer>
     </form>
   </dialog>
 
@@ -3541,11 +3602,13 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     fillProjectSelect();
     if (!projects.includes(t.project)) form.project.insertAdjacentHTML('beforeend', `<option>${esc(t.project)}</option>`);
     form.category.innerHTML = catOptions(t.category || guessCat(t.title || ''));
-    for (const k of ['title', 'project', 'agent', 'status', 'priority', 'due', 'time', 'remind', 'notes', 'responsable']) form[k].value = t[k] ?? '';
+    for (const k of ['title', 'project', 'agent', 'status', 'priority', 'due', 'time', 'remind', 'notes', 'responsable']) form[k].value = t[k] ?? ({ status: 'todo', priority: 'media' }[k] || '');
     $('#taskSteps').innerHTML = (t.steps && t.steps.length ? `<b>Cómo proceder</b><ol>${t.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : '') +
       (t.legalDue ? `<div class="notice">Plazo legal: vence el <b>${esc(fmtDate(t.legalDue))}</b> (radicado ${esc(fmtDate(t.received))}).</div>` : '') +
       (t.input && t.input !== t.title ? `<details><summary>Texto original</summary><div class="output">${esc(t.input)}</div></details>` : '');
     $('#taskDialogTitle').textContent = id ? 'Editar tarea' : 'Nueva tarea';
+    $('#taskDialogSub').textContent = id ? `${t.project || 'General / AGI'} · creada ${t.created ? new Date(t.created).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ }) : ''}` : 'Completa los datos y guarda';
+    $('.tdlg-body', dlg).scrollTop = 0;
     $('#btnDeleteTask').hidden = !id;
     $('#btnCalTask').hidden = !id || !t.due;
     if (id && t.due) $('#btnCalTask').href = googleCalendarUrl(t);
