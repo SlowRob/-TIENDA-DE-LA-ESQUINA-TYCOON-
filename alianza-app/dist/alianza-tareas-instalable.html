@@ -876,6 +876,66 @@ dialog::backdrop { background: rgba(14, 29, 56, .55); backdrop-filter: blur(2px)
   .tdlg-foot .btn-gold { flex: 1; }
 }
 
+/* ------------------------------------------------ v9: avatares animados y dictado central */
+.av-body, .av-head, .av-eyes, .av-look, .av-hand-l, .av-hand-r, .av-mouth, .steam, .av-pony { transform-box: fill-box; }
+.av-body { transform-origin: 50% 100%; animation: avBreath 4.2s ease-in-out infinite; }
+@keyframes avBreath { 50% { transform: translateY(-1.2px) scaleY(1.012); } }
+.av-head { transform-origin: 50% 92%; animation: avIdle 9s ease-in-out infinite; }
+@keyframes avIdle { 0%, 38%, 100% { transform: rotate(0); } 45% { transform: rotate(-4deg); } 55% { transform: rotate(-4deg); } 62% { transform: rotate(3deg); } 70% { transform: rotate(0); } }
+.av-eyes { transform-origin: center; animation: avBlink 4.6s infinite; }
+@keyframes avBlink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(.08); } }
+.av-look { transition: transform .4s; }
+.av-pony { transform-origin: 50% 0; animation: avPony 4.2s ease-in-out infinite; }
+@keyframes avPony { 50% { transform: rotate(5deg); } }
+.steam { opacity: 0; }
+.desk-g:not(.working) .steam { animation: avSteam 3.6s ease-in-out infinite; }
+@keyframes avSteam { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateY(-8px); } }
+.desk-g.working .av-head { animation: avWork 1.4s ease-in-out infinite; }
+@keyframes avWork { 50% { transform: rotate(3deg) translateY(1px); } }
+.desk-g.working .av-look { transform: translateX(3px); }
+.desk-g.working .av-hand-l { animation: avType .2s ease-in-out infinite alternate; }
+.desk-g.working .av-hand-r { animation: avType .2s ease-in-out .1s infinite alternate; }
+@keyframes avType { to { transform: translateY(-3.5px); } }
+.desk-g.working .av-mouth { transform-origin: center; animation: avTalk .8s ease-in-out infinite; }
+@keyframes avTalk { 50% { transform: scaleY(1.7); } }
+.scr-l { opacity: .75; }
+.desk-g.working .scr-l { animation: avScr 1.1s ease-in-out infinite; }
+@keyframes avScr { 0% { opacity: .25; transform: scaleX(.4); } 60% { opacity: 1; transform: scaleX(1); } 100% { opacity: .5; } }
+.desk-g .scr-l { transform-box: fill-box; transform-origin: 0 50%; }
+.desk-g.working .bob { animation: none; }
+.hero-agent:hover + .x, .hero-agent:hover .h-plate { box-shadow: 0 0 0 2px var(--dorado), 0 8px 18px rgba(0,0,0,.15); }
+@media (prefers-reduced-motion: reduce) { .av-body, .av-head, .av-eyes, .av-pony, .steam, .av-hand-l, .av-hand-r, .av-mouth, .scr-l { animation: none !important; } }
+
+.p-avatar.face { overflow: hidden; padding: 0; display: grid; place-items: end center; }
+.face-svg { width: 100%; height: 100%; display: block; }
+
+.voice-bar { position: relative; z-index: 3; max-width: 900px; margin: -6px auto 18px; background: var(--blanco); border: 1px solid var(--borde); border-radius: 22px; padding: 12px 14px; box-shadow: 0 14px 34px rgba(20, 48, 94, .18); }
+.vb-main { display: flex; align-items: center; gap: 14px; }
+.vb-mic { position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; border: 0; cursor: pointer; font-size: 26px; color: #fff; background: radial-gradient(circle at 35% 30%, #D8B65C, var(--dorado) 70%); box-shadow: 0 6px 16px rgba(149, 118, 47, .45); }
+.vb-mic:hover { filter: brightness(1.06); }
+.vb-mic.on { background: radial-gradient(circle at 35% 30%, #E25A50, #B3261E 70%); font-size: 20px; box-shadow: 0 6px 16px rgba(179, 38, 30, .4); }
+.vb-ring { position: absolute; inset: -6px; border-radius: 50%; border: 3px solid rgba(149, 118, 47, .35); pointer-events: none; }
+.vb-mic.on .vb-ring { border-color: rgba(179, 38, 30, .5); animation: vbRing 1.2s ease-out infinite; }
+@keyframes vbRing { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+.vb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.vb-txt b { font-size: 15px; color: var(--azul); }
+.vb-txt input { width: 100%; border: 1.5px solid #CBD6E8; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; color: var(--texto); background: var(--fondo); }
+.vb-txt input:focus { outline: none; border-color: var(--dorado); box-shadow: 0 0 0 3px rgba(149, 118, 47, .18); background: #fff; }
+.vb-txt small { color: var(--texto-2); font-size: 12px; min-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vb-send { flex: none; min-height: 44px; padding: 10px 20px; }
+.vb-res { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 9px 12px; border-radius: 14px; background: #EEF6F1; border: 1px solid #CDE7D7; }
+.vb-res.err { background: #FBE9E7; border-color: #F2B8B5; }
+.vb-res-t { flex: 1; min-width: 0; }
+.vb-res-t b { display: block; font-size: 14px; color: var(--azul); }
+.vb-res-t small { display: block; font-size: 12.5px; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 900px) {
+  .voice-bar { margin: 0 0 14px; padding: 10px; border-radius: 18px; }
+  .vb-main { flex-wrap: wrap; gap: 10px; }
+  .vb-mic { width: 54px; height: 54px; font-size: 22px; }
+  .vb-txt { flex: 1 1 calc(100% - 70px); }
+  .vb-send { flex: 1 1 100%; }
+}
+
 </style>
 </head>
 <body>
@@ -1057,7 +1117,7 @@ dialog::backdrop { background: rgba(14, 29, 56, .55); backdrop-filter: blur(2px)
   // Dentro de claude.ai la app usa: Claude de tu cuenta (sample), Gmail por conector (solo lectura),
   // base de datos compartida (db) para sincronizar celular y computador, assets para imágenes y downloads.
   const HOST_FRAME = !!(window.claude && typeof window.claude.use === 'function');
-  const HOST = { sample: null, db: null, mcp: null, downloads: null, assets: null, ready: false };
+  const HOST = { sample: null, db: null, mcp: null, downloads: null, assets: null, dictation: null, ready: false };
   const BOOT = Date.now();
   const hasClaude = () => !!HOST.sample || (!HOST_FRAME && !!settings.claudeKey);
   const hasOpenAI = () => !HOST_FRAME && !!settings.openaiKey;
@@ -1112,8 +1172,9 @@ dialog::backdrop { background: rgba(14, 29, 56, .55); backdrop-filter: blur(2px)
 
   async function bootHost() {
     if (!HOST_FRAME) return;
-    const [sample, db, mcp, downloads, assets] = await Promise.all(['sample', 'db', 'mcp', 'downloads', 'assets'].map(n => window.claude.use(n).catch(() => null)));
-    Object.assign(HOST, { sample, db, mcp, downloads, assets, ready: true });
+    const [sample, db, mcp, downloads, assets, dictation] = await Promise.all(['sample', 'db', 'mcp', 'downloads', 'assets', 'dictation'].map(n => window.claude.use(n).catch(() => null)));
+    Object.assign(HOST, { sample, db, mcp, downloads, assets, dictation, ready: true });
+    hookDictation();
     if (db) {
       const timer = setTimeout(() => { if (!sync.ready) toast('Sin conexión con la base de datos: los cambios pueden no estar al día.'); }, 10000);
       db.collection('tasks').onSnapshot(snap => {
@@ -1980,7 +2041,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
   function refreshOffice() {
     renderBell();
     if (!isOfficeView()) return;
-    if (ui.view === 'inicio') { renderHero(); const sp = $('#strip'); if (sp) sp.innerHTML = stripHtml(); renderHomeTasks(); } else renderOffice();
+    if (ui.view === 'inicio') { renderHero(); const sp = $('#strip'); if (sp) sp.innerHTML = stripHtml(); renderHomeTasks(); renderVoice(); } else renderOffice();
     const p = $('#panel'); if (office.open && !(p && p.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) renderPanel();
   }
   function flyBetween(from, to) {
@@ -2023,7 +2084,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
     } else body = WORK[k].html();
     panel.innerHTML = `
       <header>
-        <div class="p-avatar" style="background:${a.shirt}">${esc(a.name[0])}</div>
+        <div class="p-avatar face" style="background:${a.shirt}">${faceSvg(k)}</div>
         <div><strong>${esc(a.name)}</strong><small>${esc(a.role)}</small>
           <span class="p-status"><span class="dot" style="background:${STATUS_DOT[st]}"></span>${STATUS_TXT[st]}</span></div>
         <div class="p-win">
@@ -3216,6 +3277,218 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     if (k === 'piezas') return { st: 'En línea', cls: 'idle', text: `Listo para piezas informativas · ${logos.length} logos guardados` };
     return { st: 'En línea', cls: 'idle', text: a.role };
   }
+  // ---------------------------------------------------------------- Avatares (v9): personas animadas tipo videojuego
+  const LOOK = {
+    coordinacion: { skin: '#E8B996', hair: '#3B2A20', style: 'long', inner: '#FFFFFF', extra: ['earrings'], mug: '#C9A54C' },
+    bandeja: { skin: '#F1CFAE', hair: '#151515', style: 'pony', inner: '#DCE8F7', extra: ['headset'], mug: '#FFFFFF' },
+    peticiones: { skin: '#C68E64', hair: '#2B1B12', style: 'wavy', inner: '#F4EEDF', extra: ['earrings'], mug: '#B9A6D9' },
+    textos: { skin: '#EBC09A', hair: '#2A211B', style: 'short', inner: '#FFFFFF', extra: ['glasses', 'beard'], mug: '#1A3867' },
+    piezas: { skin: '#8D5A3B', hair: '#1E1E1E', style: 'curly', inner: '#1A3867', extra: ['headphones'], mug: '#E8B9A0' }
+  };
+  const shade = (hex, f) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f))).toString(16).padStart(2, '0')).join('');
+  // Cabeza completa centrada en (cx, 166).
+  function headSvg(k, cx) {
+    const L = LOOK[k] || LOOK.coordinacion, sk = L.skin, hr = L.hair, y = 166, has = x => L.extra.includes(x);
+    let back = '', front = '';
+    if (L.style === 'long') {
+      back = `<path d="M${cx - 25} 160 C ${cx - 29} 128, ${cx + 29} 128, ${cx + 25} 160 L ${cx + 28} 206 C ${cx + 14} 212, ${cx - 14} 212, ${cx - 28} 206 Z" fill="${hr}"/>`;
+      front = `<path d="M${cx - 23} 163 C ${cx - 25} 134, ${cx + 22} 130, ${cx + 24} 160 C ${cx + 14} 147, ${cx} 145, ${cx - 10} 151 C ${cx - 15} 155, ${cx - 20} 159, ${cx - 23} 163 Z" fill="${hr}"/><path d="M${cx - 6} 141 C ${cx + 4} 140, ${cx + 14} 143, ${cx + 20} 150" stroke="${shade(hr, 1.6)}" stroke-width="2" fill="none" opacity=".6"/>`;
+    } else if (L.style === 'pony') {
+      back = `<g class="av-pony"><ellipse cx="${cx + 25}" cy="160" rx="8" ry="18" fill="${hr}" transform="rotate(-18 ${cx + 25} 160)"/></g><circle cx="${cx + 21}" cy="146" r="4" fill="#3E6DB5"/>`;
+      front = `<path d="M${cx - 23} 161 C ${cx - 24} 133, ${cx + 24} 133, ${cx + 23} 161 C ${cx + 15} 150, ${cx - 4} 147, ${cx - 23} 161 Z" fill="${hr}"/>`;
+    } else if (L.style === 'wavy') {
+      back = `<path d="M${cx - 27} 158 C ${cx - 33} 126, ${cx + 33} 126, ${cx + 27} 158 C ${cx + 35} 174, ${cx + 25} 190, ${cx + 33} 210 L ${cx - 33} 210 C ${cx - 25} 190, ${cx - 35} 174, ${cx - 27} 158 Z" fill="${hr}"/>`;
+      front = `<path d="M${cx - 24} 166 C ${cx - 27} 133, ${cx + 25} 131, ${cx + 25} 162 C ${cx + 20} 150, ${cx + 10} 146, ${cx + 2} 145 C ${cx - 8} 150, ${cx - 18} 156, ${cx - 24} 166 Z" fill="${hr}"/>`;
+    } else if (L.style === 'short') {
+      front = `<path d="M${cx - 23} 161 C ${cx - 26} 135, ${cx + 26} 133, ${cx + 23} 161 L ${cx + 21} 152 C ${cx + 12} 145, ${cx - 12} 146, ${cx - 21} 153 Z" fill="${hr}"/>`;
+    } else if (L.style === 'curly') {
+      for (let i = 0; i < 9; i++) { const a = Math.PI * (0.95 + i * 0.137), r = 21; front += `<circle cx="${(cx + Math.cos(a) * r).toFixed(1)}" cy="${(158 + Math.sin(a) * r * 0.9).toFixed(1)}" r="8" fill="${hr}"/>`; }
+      front += `<circle cx="${cx}" cy="141" r="10" fill="${hr}"/>`;
+    }
+    const ears = `<circle cx="${cx - 22}" cy="${y + 3}" r="5" fill="${shade(sk, .93)}"/><circle cx="${cx + 22}" cy="${y + 3}" r="5" fill="${shade(sk, .93)}"/>`;
+    const face = `<ellipse cx="${cx}" cy="${y}" rx="22" ry="25" fill="${sk}"/><ellipse cx="${cx}" cy="${y + 20}" rx="15" ry="6" fill="${shade(sk, .95)}" opacity=".5"/>`;
+    const brows = `<path d="M${cx - 13} 157 q5 -3 10 0 M${cx + 3} 157 q5 -3 10 0" stroke="${shade(hr, 1.1)}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+    const eyes = `<g class="av-look"><g class="av-eyes"><ellipse cx="${cx - 8}" cy="167" rx="3.3" ry="4.2" fill="#22252B"/><ellipse cx="${cx + 8}" cy="167" rx="3.3" ry="4.2" fill="#22252B"/><circle cx="${cx - 7}" cy="165.5" r="1.2" fill="#fff"/><circle cx="${cx + 9}" cy="165.5" r="1.2" fill="#fff"/></g></g>`;
+    const nose = `<path d="M${cx} 170 q-2 5 1 6" stroke="${shade(sk, .78)}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+    const cheeks = `<circle cx="${cx - 13}" cy="176" r="4" fill="#E58B7B" opacity=".28"/><circle cx="${cx + 13}" cy="176" r="4" fill="#E58B7B" opacity=".28"/>`;
+    let acc = '';
+    if (has('beard')) acc += `<path d="M${cx - 21} 170 C ${cx - 20} 194, ${cx + 20} 194, ${cx + 21} 170 C ${cx + 14} 184, ${cx - 14} 184, ${cx - 21} 170 Z" fill="${hr}" opacity=".92"/>`;
+    const mouth = `<path class="av-mouth" d="M${cx - 6} 181 q6 5 12 0 q-6 2.5 -12 0 Z" fill="#9A4B3E" stroke="#9A4B3E" stroke-width="1.6" stroke-linejoin="round"/>`;
+    if (has('glasses')) acc += `<g fill="none" stroke="#23262C" stroke-width="2"><rect x="${cx - 15}" y="161" width="13" height="11" rx="4"/><rect x="${cx + 2}" y="161" width="13" height="11" rx="4"/><path d="M${cx - 2} 166 h4 M${cx - 15} 165 l-6 -2 M${cx + 15} 165 l6 -2"/></g>`;
+    if (has('earrings')) acc += `<circle cx="${cx - 22}" cy="${y + 10}" r="2.3" fill="#C9A54C"/><circle cx="${cx + 22}" cy="${y + 10}" r="2.3" fill="#C9A54C"/>`;
+    if (has('headset')) acc += `<path d="M${cx - 25} 166 C ${cx - 27} 132, ${cx + 27} 132, ${cx + 25} 166" stroke="#1C2742" stroke-width="3.2" fill="none"/><rect x="${cx - 30}" y="160" width="9" height="14" rx="4" fill="#1C2742"/><path d="M${cx - 25} 172 q2 12 16 12" stroke="#1C2742" stroke-width="2" fill="none"/><circle cx="${cx - 9}" cy="184" r="2.4" fill="#1C2742"/>`;
+    if (has('headphones')) acc += `<path d="M${cx - 26} 164 C ${cx - 30} 124, ${cx + 30} 124, ${cx + 26} 164" stroke="#C9A54C" stroke-width="5" fill="none"/><rect x="${cx - 32}" y="157" width="11" height="17" rx="5" fill="#1A3867"/><rect x="${cx + 21}" y="157" width="11" height="17" rx="5" fill="#1A3867"/>`;
+    return `${back}${ears}${face}${front}${brows}${eyes}${nose}${cheeks}${acc}${mouth}`;
+  }
+  // Escritorio con la persona sentada, teclado, monitor y taza.
+  function deskSvg(k, cx, i) {
+    const a = AGENTS[k], L = LOOK[k] || LOOK.coordinacion, working = !!office.status[k], d = `style="animation-delay:-${(i * 1.7).toFixed(1)}s"`;
+    const shirt = a.shirt, sk = L.skin;
+    let scr = '';
+    for (let j = 0; j < 5; j++) scr += `<rect class="scr-l" style="animation-delay:${(j * .22).toFixed(2)}s" x="${cx + 50}" y="${206 + j * 8}" width="${[40, 30, 46, 24, 36][(j + i) % 5]}" height="3" rx="1.5" fill="${j === 0 ? '#E9D9AE' : '#9FC3F2'}"/>`;
+    return `<g class="desk-g ${working ? 'working' : ''}">
+      <rect x="${cx - 42}" y="176" width="84" height="94" rx="20" fill="#24324F"/><rect x="${cx - 36}" y="182" width="72" height="8" rx="4" fill="#33466E"/>
+      <g class="av-body" ${d}>
+        <rect x="${cx - 7}" y="186" width="14" height="22" rx="5" fill="${shade(sk, .9)}"/>
+        <path d="M${cx - 42} 270 C ${cx - 42} 232, ${cx - 36} 212, ${cx - 15} 205 L ${cx + 15} 205 C ${cx + 36} 212, ${cx + 42} 232, ${cx + 42} 270 Z" fill="${shirt}"/>
+        <path d="M${cx - 13} 205 L ${cx} 226 L ${cx + 13} 205 Z" fill="${L.inner}"/>
+        <path d="M${cx - 15} 205 L ${cx - 4} 230 L ${cx - 9} 205 Z M${cx + 15} 205 L ${cx + 4} 230 L ${cx + 9} 205 Z" fill="${shade(shirt, .8)}"/>
+        <circle cx="${cx + 22}" cy="226" r="3" fill="#C9A54C"/>
+        <g class="av-head" ${d}>${headSvg(k, cx)}</g>
+      </g>
+      <rect x="${cx - 120}" y="266" width="240" height="12" rx="4" fill="#FFFFFF"/><rect x="${cx - 112}" y="278" width="224" height="76" fill="#F1E9DC"/><rect x="${cx - 112}" y="278" width="224" height="6" fill="#E2D6C2"/>
+      <rect x="${cx - 32}" y="259" width="64" height="8" rx="2" fill="#D7DEEA"/><rect x="${cx - 28}" y="261" width="56" height="2" rx="1" fill="#B9C5D9"/>
+      <path d="M${cx - 34} 222 C ${cx - 44} 240, ${cx - 34} 256, ${cx - 18} 260" stroke="${shade(shirt, .9)}" stroke-width="13" fill="none" stroke-linecap="round"/>
+      <path d="M${cx + 34} 222 C ${cx + 44} 240, ${cx + 34} 256, ${cx + 18} 260" stroke="${shade(shirt, .9)}" stroke-width="13" fill="none" stroke-linecap="round"/>
+      <ellipse class="av-hand-l" cx="${cx - 16}" cy="260" rx="7" ry="5.5" fill="${sk}"/><ellipse class="av-hand-r" cx="${cx + 16}" cy="260" rx="7" ry="5.5" fill="${sk}"/>
+      <rect x="${cx + 40}" y="194" width="74" height="56" rx="5" fill="#1C2742"/><rect x="${cx + 44}" y="198" width="66" height="47" rx="2" fill="${working ? '#3E6DB5' : '#2A3A5C'}" class="${working ? 'glow' : ''}"/>${scr}
+      <rect x="${cx + 73}" y="250" width="8" height="12" fill="#1C2742"/><rect x="${cx + 61}" y="262" width="32" height="5" rx="2" fill="#1C2742"/>
+      <rect x="${cx - 100}" y="248" width="17" height="18" rx="3" fill="${L.mug}" stroke="#D9DEE6"/><path d="M${cx - 83} 252 q7 0 7 6 q0 6 -7 6" stroke="#D9DEE6" stroke-width="2.5" fill="none"/>
+      <g class="steam"><path d="M${cx - 95} 243 q-3 -5 0 -9 q3 -4 0 -8" stroke="#C9D3E2" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M${cx - 88} 243 q-3 -5 0 -9 q3 -4 0 -8" stroke="#C9D3E2" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+    </g>`;
+  }
+  // Cara para los círculos de avatar (panel del agente, resultados).
+  const faceSvg = k => `<svg viewBox="-34 128 68 68" class="face-svg" aria-hidden="true">${headSvg(k, 0)}</svg>`;
+
+  // ---------------------------------------------------------------- Dictado central: dilo y Valeria lo asigna
+  const voice = { text: '', partial: '', state: 'idle', last: null, local: null };
+  const DEST_TXT = { tarea: 'Tarea para ti', constructora: 'Comité con constructora', alianza: 'Comité Alianza', piezas: 'Mateo · pieza informativa', textos: 'Tomás · texto', peticiones: 'Daniela · derecho de petición', correo: 'Sofía · buscar correo' };
+  function guessDest(text) {
+    const n = norm(text);
+    if (/derecho de peticion|derechos de peticion|tutela|\bpqr\b/.test(n)) return 'peticiones';
+    if (/pieza|flyer|afiche|banner|grafic|post para|comunicado visual/.test(n)) return 'piezas';
+    if (/(corrig|revis|redact|mejora).{0,25}(texto|carta|circular|comunicado|correo)/.test(n)) return 'textos';
+    if (/busca(r)? (el |un )?correo|encuentra (el |un )?correo|que correo/.test(n)) return 'correo';
+    if (/comite alianza/.test(n)) return 'alianza';
+    if (/\bcomite\b/.test(n)) return 'constructora';
+    return 'tarea';
+  }
+  function voiceHtml() {
+    const listening = voice.state !== 'idle';
+    const r = voice.last;
+    return `<section class="voice-bar" id="voiceBar" aria-label="Asignar una tarea hablando">
+      <form id="voiceForm" class="vb-main">
+        <button type="button" class="vb-mic ${listening ? 'on' : ''}" id="voiceMic" aria-label="${listening ? 'Terminar y enviar' : 'Hablar'}" title="${listening ? 'Toca para terminar y enviar' : 'Toca y dicta la tarea'}"><span class="vb-ring"></span>${listening ? '■' : '🎙️'}</button>
+        <div class="vb-txt"><b>${listening ? 'Te escucho… toca ■ para enviar' : 'Dime qué necesitas'}</b>
+          <input name="t" value="${esc(voice.text)}" placeholder="Dicta o escribe: «Llamar a la constructora de Singular el viernes a las 10»" aria-label="Encargo para el equipo" autocomplete="off">
+          <small id="voicePartial">${esc(voice.partial) || 'Valeria lo registra como tarea, tema de comité o se lo pasa al agente que corresponde.'}</small></div>
+        <button class="btn btn-gold vb-send" ${office.status.coordinacion ? 'disabled' : ''}>${office.status.coordinacion ? 'Asignando…' : 'Enviar'}</button>
+      </form>
+      ${r ? `<div class="vb-res ${r.ok ? '' : 'err'}"><span class="p-avatar sm face" style="background:${r.agent ? AGENTS[r.agent].shirt : BRAND.azul}">${r.agent ? faceSvg(r.agent) : '✓'}</span>
+        <span class="vb-res-t"><b>${esc(r.head)}</b><small>${esc(r.sub || '')}</small></span>
+        ${r.taskId ? `<button type="button" class="btn btn-ghost btn-sm" data-vopen="${esc(r.taskId)}">Abrir</button><button type="button" class="btn btn-ghost btn-sm" data-vundo="${esc(r.taskId)}">Deshacer</button>` : ''}</div>` : ''}
+    </section>`;
+  }
+  function renderVoice() { const el = $('#voiceBar'); if (!el) return; const a = document.activeElement, typing = a && el.contains(a) && a.tagName === 'INPUT'; if (typing) { paintVoice(); return; } el.outerHTML = voiceHtml(); bindVoice(); }
+  function paintVoice() {
+    const el = $('#voiceBar'); if (!el) return;
+    const listening = voice.state !== 'idle', mic = $('#voiceMic', el);
+    mic.classList.toggle('on', listening); mic.lastChild.textContent = listening ? '■' : '🎙️';
+    $('.vb-txt b', el).textContent = listening ? 'Te escucho… toca ■ para enviar' : 'Dime qué necesitas';
+    const p = $('#voicePartial', el); p.textContent = voice.partial || (listening ? '…' : 'Valeria lo registra como tarea, tema de comité o se lo pasa al agente que corresponde.');
+    const inp = el.querySelector('input[name=t]'); if (inp && inp.value !== voice.text) inp.value = voice.text;
+  }
+  function appendVoice(t) { voice.text = (voice.text ? voice.text + t : t.replace(/^\s+/, '')); voice.partial = ''; paintVoice(); }
+  let voiceHooked = false;
+  function hookDictation() {
+    const d = HOST.dictation; if (!d || voiceHooked) return; voiceHooked = true;
+    d.onPartial(({ text }) => { voice.partial = text; paintVoice(); });
+    d.onFinal(({ text }) => appendVoice(text));
+    d.onState(({ state, reason }) => {
+      voice.state = state; paintVoice();
+      if (state !== 'idle') return;
+      voice.partial = ''; paintVoice();
+      if ((reason === 'stopped' || reason === 'viewer_stopped') && voice.text.trim()) dispatchVoice();
+      else if (reason === 'unavailable') toast('El dictado no está disponible aquí: escribe la tarea o usa el micrófono de tu teclado.');
+      else if (reason === 'rate_limited') toast('El dictado está ocupado: intenta en un momento.');
+      else if (reason === 'upstream_error') toast('No se pudo usar el micrófono. Intenta de nuevo.');
+    });
+  }
+  function micPressed() {
+    const d = HOST.dictation;
+    if (d) {
+      if (d.active()) { d.stop().catch(() => {}); return; }
+      d.start().catch(e => {
+        if (e?.code === 'not_granted') toast('El micrófono no tiene permiso. Puedes activarlo en el menú Permisos del artefacto o escribir la tarea.');
+        else if (e?.code === 'unavailable') toast('El dictado no está disponible en esta vista (usa Chrome o Edge en el computador). Puedes escribir la tarea.');
+        else if (e?.code !== 'stopped' && e?.code !== 'dismissed') toast('No se pudo iniciar el dictado: ' + (e?.message || e?.code || ''));
+      });
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!HOST_FRAME && SR) {
+      if (voice.local) { voice.local.stop(); return; }
+      const rec = new SR(); rec.lang = 'es-CO'; rec.continuous = true; rec.interimResults = true; voice.local = rec;
+      rec.onresult = ev => { let interim = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) appendVoice((voice.text ? ' ' : '') + r[0].transcript.trim()); else interim += r[0].transcript; } voice.partial = interim; paintVoice(); };
+      rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('El navegador no permite el micrófono. Escribe la tarea.'); };
+      rec.onend = () => { voice.local = null; voice.state = 'idle'; voice.partial = ''; paintVoice(); if (voice.text.trim()) dispatchVoice(); };
+      voice.state = 'listening'; paintVoice(); try { rec.start(); } catch { voice.local = null; voice.state = 'idle'; paintVoice(); }
+      return;
+    }
+    toast(HOST_FRAME ? 'Cargando el dictado… si no aparece, usa el micrófono de tu teclado (Win + H en Windows, Fn dos veces en Mac).' : 'Usa el micrófono de tu teclado (Win + H en Windows, Fn dos veces en Mac) y luego Enviar.');
+    $('#voiceBar input')?.focus();
+  }
+  function bindVoice() {
+    const el = $('#voiceBar'); if (!el) return;
+    const f = $('#voiceForm', el);
+    $('#voiceMic', el).onclick = micPressed;
+    f.t.oninput = () => { voice.text = f.t.value; };
+    f.onsubmit = e => { e.preventDefault(); voice.text = f.t.value; if (!voice.text.trim()) return f.t.focus(); dispatchVoice(); };
+    el.querySelectorAll('[data-vopen]').forEach(b => b.onclick = () => { const t = tasks.find(x => x.id === b.dataset.vopen); if (!t) return toast('Ya no existe.'); isComite(t) ? openComite(t.id) : openTask(t.id); });
+    el.querySelectorAll('[data-vundo]').forEach(b => b.onclick = () => { tasks = tasks.filter(x => x.id !== b.dataset.vundo); saveTasks(); voice.last = { ok: true, head: 'Deshecho', sub: 'El registro se eliminó.' }; renderVoice(); renderHomeTasks(true); refreshOffice(); });
+  }
+  async function dispatchVoice() {
+    const text = voice.text.trim(); if (!text) return;
+    if (office.status.coordinacion) return toast('Valeria está asignando otro encargo. Espera un momento.');
+    voice.text = ''; voice.partial = ''; renderVoice();
+    let j = {};
+    if (hasClaude()) {
+      const raw = await work('coordinacion', { verb: 'ASIGNA', text: text.slice(0, 50), title: 'Asignar encargo dictado', saveAs: null, focus: false, fn: () => askClaude(`Eres Valeria, coordinadora del equipo de la Coordinación de Proyectos de Alianza Grupo Inmobiliario (administración de propiedad horizontal en Colombia). ${firstName()} te dictó un encargo (puede tener errores de transcripción). Decide a dónde va:
+"tarea": algo que ${firstName()} mismo debe hacer o recordar (llamar, reunirse, revisar, enviar, visitar…).
+"constructora": un tema para llevar al comité con la constructora de un proyecto.
+"alianza": un tema para el Comité Alianza (interno).
+"piezas": Mateo diseña una pieza informativa (flyer para WhatsApp).
+"textos": Tomás corrige o mejora la redacción de un texto.
+"peticiones": Daniela responde o revisa un derecho de petición, tutela o PQR.
+"correo": Sofía busca un correo en Gmail.
+Proyectos válidos: ${projects.join(', ')}. Hoy es ${todayStr()}.
+Responde SOLO JSON: {"destino":"tarea|constructora|alianza|piezas|textos|peticiones|correo","titulo":"frase corta en infinitivo, sin la fecha","proyecto":"uno de la lista o General / AGI","prioridad":"alta|media|baja","motivo":"una frase para explicar la asignación"}`, text) });
+      try { j = parseJson(raw || '{}'); } catch { j = {}; }
+    }
+    const dest = DEST_TXT[j.destino] ? j.destino : guessDest(text);
+    const project = projects.includes(j.proyecto) ? j.proyecto : matchProject(text);
+    const title = (j.titulo || text.split('\n')[0]).slice(0, 160);
+    const prio = ['alta', 'media', 'baja'].includes(j.prioridad) ? j.prioridad : (/urgente|hoy mismo|ya mismo/.test(norm(text)) ? 'alta' : 'media');
+    let res;
+    if (dest === 'tarea') {
+      const w = parseWhen(text), due = validDay(w.due) ? w.due : '';
+      const t = { id: uid(), created: Date.now(), status: 'todo', title, notes: title !== text ? 'Dictado: ' + text : '', project, category: guessCat(text), priority: prio, due, time: due ? w.time : '', remind: due ? (w.time ? '30' : '0') : '' };
+      tasks.push(t); saveTasks();
+      logEvent('coordinacion', `Registré tu tarea «${title.slice(0, 60)}»`, true, 'vos');
+      res = { ok: true, agent: 'coordinacion', head: `✓ Tarea registrada · ${project}`, sub: `${title}${due ? ' · ' + fmtDate(due) + (t.time ? ' ' + t.time : '') + ' · con aviso' + (FESTIVOS.has(due) ? ' · ⚠️ ese día es festivo' : '') : ' · sin fecha'}`, taskId: t.id };
+    } else if (dest === 'constructora' || dest === 'alianza') {
+      const comite = dest === 'constructora' && project !== 'General / AGI' ? 'constructora' : 'alianza';
+      const t = newComite({ title, project, comite });
+      logEvent('coordinacion', `Agregué al ${comiteOf(t)}: «${title.slice(0, 60)}»`, true, 'vos');
+      res = { ok: true, agent: 'coordinacion', head: `✓ ${comiteOf(t)}`, sub: title + (dest === 'constructora' && comite === 'alianza' ? ' · no identifiqué el proyecto: quedó en Comité Alianza' : ''), taskId: t.id };
+    } else if (dest === 'correo') {
+      res = { ok: true, agent: 'bandeja', head: 'Sofía está buscando el correo', sub: text };
+      voice.last = res; renderVoice();
+      office.work.bandeja.query = text; openAgent('bandeja', true); findEmail(text);
+      return;
+    } else {
+      const t = { id: uid(), created: Date.now(), status: 'doing', title, notes: 'Dictado: ' + text, project, category: guessCat(text), priority: prio, due: '', time: '', remind: '', agent: dest };
+      tasks.push(t); saveTasks();
+      res = { ok: true, agent: dest, head: `→ ${AGENTS[dest].name} ya lo tiene`, sub: j.motivo || title, taskId: t.id };
+      voice.last = res; renderVoice(); renderHomeTasks(true);
+      office.work.coordinacion = { text, project, taskId: t.id, to: dest };
+      await routeToTeam();
+      return;
+    }
+    voice.last = res; renderVoice(); renderHomeTasks(true); refreshOffice();
+    toast(res.head);
+  }
+
   function heroSvg() {
     const W = 1400, H = 380, T = -90;
     let s = `<svg viewBox="0 ${T} ${W} ${H - T}" class="hero-svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -3243,17 +3516,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     // plantas
     [[150, 236], [600, 238], [840, 238], [1270, 236]].forEach(([x, y]) => s += `<rect x="${x - 12}" y="${y}" width="24" height="22" rx="3" fill="#FFFFFF" stroke="#D9DEE6"/><path d="M${x} ${y} C ${x - 30} ${y - 30}, ${x - 10} ${y - 60}, ${x} ${y - 70} C ${x + 10} ${y - 60}, ${x + 30} ${y - 30}, ${x} ${y}" fill="#3C8D5A"/><path d="M${x} ${y} C ${x - 22} ${y - 20}, ${x - 34} ${y - 40}, ${x - 26} ${y - 52} M${x} ${y} C ${x + 22} ${y - 20}, ${x + 34} ${y - 40}, ${x + 26} ${y - 52}" stroke="#4FA66D" stroke-width="8" fill="none" stroke-linecap="round"/>`);
     // escritorios y agentes
-    HERO_AGENTS.forEach((k, i) => {
-      const a = AGENTS[k], cx = 180 + i * 260, working = !!office.status[k];
-      s += `<g class="desk-g ${working ? 'working' : ''}">
-        <rect x="${cx - 34}" y="186" width="68" height="70" rx="14" fill="#1A3867"/>
-        <g class="bob"><rect x="${cx - 30}" y="196" width="60" height="64" rx="22" fill="${a.shirt}"/><circle cx="${cx + 10}" cy="212" r="4" fill="#C9A54C"/>
-        <circle cx="${cx}" cy="168" r="26" fill="#EBC9A3"/><path d="M${cx - 27} 166 a27 27 0 0 1 54 0 q-27 -16 -54 0z" fill="${a.hair}"/><circle cx="${cx - 9}" cy="170" r="2.8" fill="#2A2A2A"/><circle cx="${cx + 9}" cy="170" r="2.8" fill="#2A2A2A"/><path d="M${cx - 8} 181 q8 6 16 0" stroke="#9A5B3E" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
-        <rect x="${cx - 52}" y="214" width="70" height="46" rx="4" fill="#1C2742"/><rect x="${cx - 48}" y="218" width="62" height="38" rx="2" fill="${working ? '#3E6DB5' : '#2A3A5C'}" class="${working ? 'glow' : ''}"/>
-        <rect x="${cx - 20}" y="260" width="6" height="10" fill="#1C2742"/>
-        <rect x="${cx - 110}" y="268" width="220" height="14" rx="4" fill="#FFFFFF"/><rect x="${cx - 104}" y="282" width="208" height="72" fill="#F1E9DC"/><rect x="${cx - 104}" y="282" width="208" height="6" fill="#E2D6C2"/>
-      </g>`;
-    });
+    HERO_AGENTS.forEach((k, i) => { s += deskSvg(k, 180 + i * 260, i); });
     return s + '</svg>';
   }
   function heroHtml() {
@@ -3338,6 +3601,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
   }
   views.inicio = () => {
     return `${heroHtml()}
+      ${voiceHtml()}
       <div class="h-strip" id="strip">${stripHtml()}</div>
       <div class="home-grid">
         <section class="card tasks-card" id="homeTasks">${homeTasksHtml()}</section>
@@ -3346,7 +3610,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
       <aside class="agent-panel" id="panel" hidden></aside>`;
   };
   views.inicio.after = root => {
-    bindHero();
+    bindHero(); bindVoice();
     const stp = $('#strip', root); if (stp) stp.onclick = e => {
       const b = e.target.closest('[data-go]'); if (!b) return;
       const g = b.dataset.go;

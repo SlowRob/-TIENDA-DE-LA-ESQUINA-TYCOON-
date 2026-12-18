@@ -6,6 +6,8 @@ Barra lateral azul con: **Inicio · Tareas · Comité Constructora · Comité Al
 
 ## Inicio
 - **Nuestra Oficina de Agentes**: Valeria, Sofía, Daniela, Tomás y Mateo en sus escritorios. Cada uno muestra en vivo lo que está haciendo (por ejemplo, cuántas tareas vigila, cuántas tiene asignadas o qué correo está leyendo). Al tocar a uno se abre su ventana de trabajo.
+- Los agentes son avatares animados: respiran, parpadean, miran a los lados y toman café; cuando trabajan teclean, hablan y su pantalla se mueve.
+- **Dime qué necesitas** (debajo de la oficina): toca 🎙️, dicta el encargo y toca ■. Valeria decide si es una tarea tuya (con fecha y aviso), un tema de comité (constructora o Alianza), una pieza para Mateo, un texto para Tomás, un derecho de petición para Daniela o un correo que Sofía debe buscar. El resultado se puede abrir o deshacer. También se puede escribir y pulsar Enviar.
 - **Atajos**: recordatorios (vencidas y para hoy), entregables por aprobar, temas de comité y correo.
 - **Tareas**: totales (pendientes, en proceso, completadas), filtros *Todas · Mis tareas · Equipo · Proyecto · Tipo · Estado* y tabla con Descripción, Proyecto, Asignado a, Fecha límite, Estado y acciones (⋯): abrir, completar, en proceso, **✦ Trabajar con el agente**, Google Calendar y eliminar.
 - **¿Tienes una duda?**: Valeria responde consultas con tus tareas y comités; la consulta se puede guardar como tarea.
