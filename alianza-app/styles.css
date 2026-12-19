@@ -923,3 +923,14 @@ dialog::backdrop { background: rgba(14, 29, 56, .55); backdrop-filter: blur(2px)
   .vb-txt { flex: 1 1 calc(100% - 70px); }
   .vb-send { flex: 1 1 100%; }
 }
+
+/* ------------------------------------------------ v10: personajes 3D y logo oficial */
+.av-brows { transform-box: fill-box; transform-origin: center; animation: avBrow 7.5s ease-in-out infinite; }
+@keyframes avBrow { 0%, 56%, 70%, 100% { transform: translateY(0); } 60%, 66% { transform: translateY(-1.6px); } }
+.desk-g.working .av-brows { animation: none; transform: translateY(.8px); }
+.desk-g:hover .av-brows { transform: translateY(-1.6px); animation: none; }
+.desk-g .av-body, .desk-g .av-head { will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .av-brows { animation: none !important; } }
+.sb-brand.logo { display: block; padding: 0 2px 18px; }
+.sb-brand.logo .sb-card { display: block; background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); border-bottom: 3px solid #C9A54C; }
+.sb-brand.logo img { display: block; width: 100%; height: auto; }

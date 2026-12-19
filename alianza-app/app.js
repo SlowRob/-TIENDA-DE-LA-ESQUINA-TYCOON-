@@ -13,6 +13,8 @@
 
   // ---------------------------------------------------------------- Marca
   const BRAND = { azul: '#1A3867', dorado: '#95762F', blanco: '#FFFFFF' };
+  // Logo oficial de la empresa (el empaquetado lo incrusta en el archivo).
+  const ALZ_LOGO = 'brand/alianza-logo.webp';
   const TZ = 'America/Bogota';
 
   // Proyectos tomados de las carpetas del correo de coordinación.
@@ -1238,7 +1240,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
   WORK.piezas = {
     html() {
       const w = office.work.piezas;
-      const own = logos.filter(l => l.project === (w.project || projects[0]) || l.project === 'General / AGI');
+      const own = logos.filter(l => l.project === (w.project || projects[0]));
       return `<p>Pídeme una <b>pieza informativa</b>. Uso siempre los colores y el diseño de Alianza, con los logos originales del proyecto.</p>
         <form id="wForm">
           <label>Proyecto${projSelect('project', w.project)}</label>
@@ -1254,7 +1256,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
             ${(w.refImages || []).length ? `<ul class="file-list">${w.refImages.map((f, i) => `<li>🖼️ ${esc(f.name)}<button type="button" class="link-btn" data-rmimg="${i}">quitar</button></li>`).join('')}</ul>` : ''}
           </details>
           <h4>Logos de ${esc(w.project || projects[0])}</h4>
-          <div class="logo-grid">${own.map(l => `<div class="logo-tile selected"><img src="${l.dataUrl}" alt=""><div>${esc(l.name)}</div></div>`).join('') || '<div class="sub" style="grid-column:1/-1">Sin logos guardados para este proyecto. Súbelos una vez y quedan para siempre.</div>'}</div>
+          <div class="logo-grid"><div class="logo-tile selected"><img src="${ALZ_LOGO}" alt="Alianza Grupo Inmobiliario SAS"><div>Alianza · siempre</div></div>${own.map(l => `<div class="logo-tile selected"><img src="${l.dataUrl}" alt=""><div>${esc(l.name)}</div></div>`).join('') || '<div class="sub" style="grid-column:1/-1">Sin logo del proyecto. Súbelo una vez y queda para siempre.</div>'}</div>
           <label style="margin-top:8px">Subir logo<input type="file" name="logoFile" accept="image/*"></label>
           <button class="btn btn-primary" ${office.status.piezas ? 'disabled' : ''}>${office.status.piezas ? 'Diseñando…' : 'Diseñar pieza informativa'}</button>
         </form>${resultBox('piezas', w.result)}`;
@@ -1700,24 +1702,29 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     const barH = 170;
     ctx.fillStyle = BRAND.azul; ctx.fillRect(0, H - barH, W, barH);
     ctx.fillStyle = BRAND.dorado; ctx.fillRect(0, H - barH, W, 6);
-    const chosen = logos.filter(l => l.project === fd.project || l.project === 'General / AGI').slice(0, 3);
+    const chosen = logos.filter(l => l.project === fd.project).slice(0, 2);
     let x = 70;
     for (const l of chosen) {
       const img = await loadImg(l.dataUrl);
-      const maxH = 110, maxW = 300, s = Math.min(maxH / img.height, maxW / img.width);
+      const maxH = 110, maxW = 220, s = Math.min(maxH / img.height, maxW / img.width);
       const w = img.width * s, h = img.height * s;
       // Fondo blanco detrás para respetar los colores originales del logo
       ctx.fillStyle = BRAND.blanco; roundRect(ctx, x - 12, H - barH / 2 - h / 2 - 12 + 3, w + 24, h + 24, 14); ctx.fill();
       ctx.drawImage(img, x, H - barH / 2 - h / 2 + 3, w, h);
       x += w + 60;
     }
-    ctx.fillStyle = BRAND.blanco; ctx.font = '500 26px Inter, sans-serif'; ctx.textAlign = 'right';
-    ctx.fillText('Administración', W - 70, H - barH / 2 - 4);
-    ctx.fillStyle = '#E9D9AE'; ctx.fillText('Alianza Grupo Inmobiliario', W - 70, H - barH / 2 + 32);
-    ctx.textAlign = 'left';
+    // Logo oficial de Alianza a la derecha, sobre tarjeta blanca
+    try {
+      const lg = await loadImg(ALZ_LOGO), lw = 340, lh = lg.height * lw / lg.width;
+      ctx.fillStyle = BRAND.blanco; roundRect(ctx, W - 70 - lw - 18, H - barH / 2 - lh / 2 - 14 + 3, lw + 36, lh + 28, 14); ctx.fill();
+      ctx.drawImage(lg, W - 70 - lw, H - barH / 2 - lh / 2 + 3, lw, lh);
+    } catch {
+      ctx.fillStyle = '#E9D9AE'; ctx.font = '500 26px Inter, sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText('Alianza Grupo Inmobiliario', W - 70, H - barH / 2 + 10); ctx.textAlign = 'left';
+    }
 
     if (y > H - barH - 20) toast('El texto es largo: considera acortarlo para lectura en celular.');
-    if (!chosen.length) toast('La pieza no tiene logos: agrégalos desde Correo o súbelos.');
+    if (!chosen.length) toast('La pieza lleva el logo de Alianza; el del proyecto no está guardado (agrégalo desde Correo o súbelo).');
     return canvas.toDataURL('image/png');
   }
 
@@ -1993,7 +2000,13 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
         doc.setFillColor(26, 56, 103); doc.rect(0, 0, W, 54, 'F'); doc.setFillColor(149, 118, 47); doc.rect(0, 54, W, 4, 'F');
         doc.setTextColor(255); doc.setFontSize(16); doc.text('Temas para comité', 30, 32);
         doc.setFontSize(10); doc.text(`${ui.comite.which || 'Todos los comités'} · ${new Date().toLocaleDateString('es-CO', { dateStyle: 'long', timeZone: TZ })}`, 30, 46);
-        doc.text('Alianza Grupo Inmobiliario · Coordinación de Proyectos', W - 30, 46, { align: 'right' });
+        try {
+          const lg = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = ALZ_LOGO; });
+          const cv = document.createElement('canvas'); cv.width = lg.width; cv.height = lg.height; cv.getContext('2d').drawImage(lg, 0, 0);
+          const lw = 150, lh = lg.height * lw / lg.width;
+          doc.setFillColor(255, 255, 255); doc.roundedRect(W - 30 - lw - 10, 27 - lh / 2 - 5, lw + 20, lh + 10, 5, 5, 'F');
+          doc.addImage(cv.toDataURL('image/png'), 'PNG', W - 30 - lw, 27 - lh / 2, lw, lh);
+        } catch { doc.text('Alianza Grupo Inmobiliario · Coordinación de Proyectos', W - 30, 46, { align: 'right' }); }
         doc.autoTable({ startY: 72, head: [['#', 'Comité', 'Tema', 'Estado', 'Responsable', 'Último avance']], body: rows.map((r, i) => [i + 1, r.comite.replace('Comité ', ''), r.tema, r.estado, r.responsable, r.ultimo ? `${r.fecha}: ${r.ultimo}` : '']),
           styles: { fontSize: 8.5, cellPadding: 5, valign: 'top' }, headStyles: { fillColor: [26, 56, 103], textColor: 255 }, alternateRowStyles: { fillColor: [244, 247, 252] },
           columnStyles: { 0: { cellWidth: 22 }, 1: { cellWidth: 90 }, 2: { cellWidth: 210 }, 3: { cellWidth: 70 }, 4: { cellWidth: 80 } },
@@ -2231,78 +2244,127 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     if (k === 'piezas') return { st: 'En línea', cls: 'idle', text: `Listo para piezas informativas · ${logos.length} logos guardados` };
     return { st: 'En línea', cls: 'idle', text: a.role };
   }
-  // ---------------------------------------------------------------- Avatares (v9): personas animadas tipo videojuego
+  // ---------------------------------------------------------------- Avatares (v10): personajes 3D estilo película animada
+  // Volumen con degradados (luz suave desde arriba a la izquierda), ojos grandes y expresivos y vestuario corporativo.
   const LOOK = {
-    coordinacion: { skin: '#E8B996', hair: '#3B2A20', style: 'long', inner: '#FFFFFF', extra: ['earrings'], mug: '#C9A54C' },
-    bandeja: { skin: '#F1CFAE', hair: '#151515', style: 'pony', inner: '#DCE8F7', extra: ['headset'], mug: '#FFFFFF' },
-    peticiones: { skin: '#C68E64', hair: '#2B1B12', style: 'wavy', inner: '#F4EEDF', extra: ['earrings'], mug: '#B9A6D9' },
-    textos: { skin: '#EBC09A', hair: '#2A211B', style: 'short', inner: '#FFFFFF', extra: ['glasses', 'beard'], mug: '#1A3867' },
-    piezas: { skin: '#8D5A3B', hair: '#1E1E1E', style: 'curly', inner: '#1A3867', extra: ['headphones'], mug: '#E8B9A0' }
+    coordinacion: { skin: '#EDBE9A', hair: '#4A2E1F', style: 'long', eye: '#6B4226', lips: '#C0605F', fem: true, neck: 'v', inner: '#FFFFFF', extra: ['earrings', 'necklace'], mug: '#C9A54C' },
+    bandeja: { skin: '#F3D2B3', hair: '#1E1915', style: 'pony', eye: '#4A3324', lips: '#CE7270', fem: true, neck: 'v', inner: '#DCE8F7', extra: ['headset'], mug: '#FFFFFF' },
+    peticiones: { skin: '#C98F66', hair: '#2E1C12', style: 'wavy', eye: '#4A2C17', lips: '#A9524E', fem: true, neck: 'v', inner: '#F4EEDF', extra: ['earrings'], mug: '#B9A6D9' },
+    textos: { skin: '#EDC3A0', hair: '#3A2A1F', style: 'short', eye: '#3F6A86', lips: '#B5705F', fem: false, neck: 'tie', inner: '#FFFFFF', tie: '#1A3867', extra: ['glasses', 'beard'], mug: '#1A3867' },
+    piezas: { skin: '#8D5A3B', hair: '#1C1612', style: 'curly', eye: '#3A2416', lips: '#7E4434', fem: false, neck: 'turtle', inner: '#1A3867', extra: ['headphones'], mug: '#E8B9A0' }
   };
   const shade = (hex, f) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f))).toString(16).padStart(2, '0')).join('');
+  const tint = (hex, t) => '#' + [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.round(v + (255 - v) * t).toString(16).padStart(2, '0'); }).join('');
+  let avSeq = 0;
+  // Degradados propios de cada personaje (prefijo único por dibujo para no chocar entre SVG).
+  function avDefs(k, p) {
+    const L = LOOK[k] || LOOK.coordinacion, sk = L.skin, hr = L.hair, cl = (AGENTS[k] || AGENTS.coordinacion).shirt;
+    return `<defs>
+      <radialGradient id="${p}sk" cx=".38" cy=".32" r=".78"><stop offset="0" stop-color="${tint(sk, .16)}"/><stop offset=".55" stop-color="${sk}"/><stop offset="1" stop-color="${shade(sk, .76)}"/></radialGradient>
+      <linearGradient id="${p}hr" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${tint(hr, .3)}"/><stop offset=".45" stop-color="${hr}"/><stop offset="1" stop-color="${shade(hr, .6)}"/></linearGradient>
+      <radialGradient id="${p}ir" cx=".42" cy=".38" r=".62"><stop offset="0" stop-color="${tint(L.eye, .45)}"/><stop offset=".7" stop-color="${L.eye}"/><stop offset="1" stop-color="${shade(L.eye, .45)}"/></radialGradient>
+      <radialGradient id="${p}bl"><stop offset="0" stop-color="#F08377" stop-opacity=".42"/><stop offset="1" stop-color="#F08377" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${p}cl" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="${tint(cl, .22)}"/><stop offset=".45" stop-color="${cl}"/><stop offset="1" stop-color="${shade(cl, .62)}"/></linearGradient>
+      <linearGradient id="${p}in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tint(L.inner, .1)}"/><stop offset="1" stop-color="${shade(L.inner, .82)}"/></linearGradient>
+      <radialGradient id="${p}ao"><stop offset="0" stop-color="#0B1A33" stop-opacity=".32"/><stop offset="1" stop-color="#0B1A33" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${p}au" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3DE9E"/><stop offset=".5" stop-color="#C9A54C"/><stop offset="1" stop-color="#8A6A25"/></linearGradient>
+      <linearGradient id="${p}ch" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3A4E78"/><stop offset=".5" stop-color="#24324F"/><stop offset="1" stop-color="#151F36"/></linearGradient>
+      <linearGradient id="${p}dk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F1E7"/><stop offset="1" stop-color="#DCCDB4"/></linearGradient>
+      <linearGradient id="${p}mn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34446A"/><stop offset="1" stop-color="#121A2E"/></linearGradient>
+      <linearGradient id="${p}sc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4B7FCB"/><stop offset="1" stop-color="#22457F"/></linearGradient>
+      <linearGradient id="${p}mg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${tint(L.mug, .35)}"/><stop offset=".5" stop-color="${L.mug}"/><stop offset="1" stop-color="${shade(L.mug, .7)}"/></linearGradient>
+    </defs>`;
+  }
   // Cabeza completa centrada en (cx, 166).
-  function headSvg(k, cx) {
-    const L = LOOK[k] || LOOK.coordinacion, sk = L.skin, hr = L.hair, y = 166, has = x => L.extra.includes(x);
+  function headSvg(k, cx, p) {
+    const L = LOOK[k] || LOOK.coordinacion, sk = L.skin, y = 166, has = x => L.extra.includes(x), H = `url(#${p}hr)`, S = `url(#${p}sk)`;
+    const shine = (d, w = 2.2) => `<path d="${d}" stroke="${tint(L.hair, .55)}" stroke-width="${w}" fill="none" stroke-linecap="round" opacity=".55"/>`;
     let back = '', front = '';
     if (L.style === 'long') {
-      back = `<path d="M${cx - 25} 160 C ${cx - 29} 128, ${cx + 29} 128, ${cx + 25} 160 L ${cx + 28} 206 C ${cx + 14} 212, ${cx - 14} 212, ${cx - 28} 206 Z" fill="${hr}"/>`;
-      front = `<path d="M${cx - 23} 163 C ${cx - 25} 134, ${cx + 22} 130, ${cx + 24} 160 C ${cx + 14} 147, ${cx} 145, ${cx - 10} 151 C ${cx - 15} 155, ${cx - 20} 159, ${cx - 23} 163 Z" fill="${hr}"/><path d="M${cx - 6} 141 C ${cx + 4} 140, ${cx + 14} 143, ${cx + 20} 150" stroke="${shade(hr, 1.6)}" stroke-width="2" fill="none" opacity=".6"/>`;
+      back = `<path d="M${cx - 26} 158 C ${cx - 32} 124, ${cx + 32} 124, ${cx + 26} 158 C ${cx + 30} 178, ${cx + 26} 192, ${cx + 29} 204 C ${cx + 24} 208, ${cx + 19} 206, ${cx + 17} 200 L ${cx - 17} 200 C ${cx - 19} 206, ${cx - 24} 208, ${cx - 29} 204 C ${cx - 26} 192, ${cx - 30} 178, ${cx - 26} 158 Z" fill="${H}"/>`;
+      front = `<path d="M${cx - 24} 168 C ${cx - 28} 132, ${cx + 4} 124, ${cx + 22} 142 C ${cx + 26} 148, ${cx + 25} 156, ${cx + 24} 164 C ${cx + 18} 150, ${cx + 6} 146, ${cx - 4} 147 C ${cx - 14} 150, ${cx - 20} 158, ${cx - 24} 168 Z" fill="${H}"/>`
+        + shine(`M${cx - 12} 137 C ${cx - 2} 133, ${cx + 10} 135, ${cx + 17} 142`) + shine(`M${cx - 20} 152 C ${cx - 22} 160, ${cx - 22} 166, ${cx - 21} 172`, 1.4);
     } else if (L.style === 'pony') {
-      back = `<g class="av-pony"><ellipse cx="${cx + 25}" cy="160" rx="8" ry="18" fill="${hr}" transform="rotate(-18 ${cx + 25} 160)"/></g><circle cx="${cx + 21}" cy="146" r="4" fill="#3E6DB5"/>`;
-      front = `<path d="M${cx - 23} 161 C ${cx - 24} 133, ${cx + 24} 133, ${cx + 23} 161 C ${cx + 15} 150, ${cx - 4} 147, ${cx - 23} 161 Z" fill="${hr}"/>`;
+      back = `<g class="av-pony"><path d="M${cx + 18} 146 C ${cx + 38} 146, ${cx + 38} 176, ${cx + 28} 190 C ${cx + 26} 176, ${cx + 24} 162, ${cx + 18} 152 Z" fill="${H}"/></g>`;
+      front = `<path d="M${cx - 24} 164 C ${cx - 26} 130, ${cx + 26} 128, ${cx + 24} 162 C ${cx + 18} 148, ${cx + 2} 143, ${cx - 10} 148 C ${cx - 17} 151, ${cx - 21} 157, ${cx - 24} 164 Z" fill="${H}"/>`
+        + `<ellipse cx="${cx + 20}" cy="147" rx="3.2" ry="4.2" fill="url(#${p}au)"/>` + shine(`M${cx - 13} 138 C ${cx - 3} 134, ${cx + 9} 135, ${cx + 15} 140`);
     } else if (L.style === 'wavy') {
-      back = `<path d="M${cx - 27} 158 C ${cx - 33} 126, ${cx + 33} 126, ${cx + 27} 158 C ${cx + 35} 174, ${cx + 25} 190, ${cx + 33} 210 L ${cx - 33} 210 C ${cx - 25} 190, ${cx - 35} 174, ${cx - 27} 158 Z" fill="${hr}"/>`;
-      front = `<path d="M${cx - 24} 166 C ${cx - 27} 133, ${cx + 25} 131, ${cx + 25} 162 C ${cx + 20} 150, ${cx + 10} 146, ${cx + 2} 145 C ${cx - 8} 150, ${cx - 18} 156, ${cx - 24} 166 Z" fill="${hr}"/>`;
+      back = `<path d="M${cx - 28} 156 C ${cx - 36} 122, ${cx + 36} 122, ${cx + 28} 156 C ${cx + 37} 170, ${cx + 26} 184, ${cx + 33} 197 C ${cx + 28} 206, ${cx + 21} 207, ${cx + 17} 201 L ${cx - 17} 201 C ${cx - 21} 207, ${cx - 28} 206, ${cx - 33} 197 C ${cx - 26} 184, ${cx - 37} 170, ${cx - 28} 156 Z" fill="${H}"/>`;
+      front = `<path d="M${cx - 25} 170 C ${cx - 31} 132, ${cx + 26} 124, ${cx + 26} 160 C ${cx + 22} 150, ${cx + 14} 145, ${cx + 4} 144 C ${cx - 2} 150, ${cx - 12} 152, ${cx - 16} 158 C ${cx - 20} 161, ${cx - 23} 165, ${cx - 25} 170 Z" fill="${H}"/>`
+        + shine(`M${cx - 14} 136 C ${cx - 4} 131, ${cx + 8} 132, ${cx + 16} 139`) + shine(`M${cx + 27} 168 c 4 6, -3 10, 2 17`, 1.4) + shine(`M${cx - 28} 170 c -4 6, 3 10, -2 17`, 1.4);
     } else if (L.style === 'short') {
-      front = `<path d="M${cx - 23} 161 C ${cx - 26} 135, ${cx + 26} 133, ${cx + 23} 161 L ${cx + 21} 152 C ${cx + 12} 145, ${cx - 12} 146, ${cx - 21} 153 Z" fill="${hr}"/>`;
+      front = `<path d="M${cx - 23} 164 C ${cx - 27} 134, ${cx - 8} 127, ${cx + 6} 130 C ${cx + 20} 131, ${cx + 27} 142, ${cx + 23} 164 L ${cx + 21} 152 C ${cx + 14} 146, ${cx + 2} 145, ${cx - 8} 147 C ${cx - 14} 148, ${cx - 19} 151, ${cx - 21} 156 Z" fill="${H}"/>`
+        + `<path d="M${cx - 23} 158 l1 12 l2 -1 l0 -10 Z M${cx + 23} 158 l-1 12 l-2 -1 l0 -10 Z" fill="${H}"/>` + shine(`M${cx - 10} 134 C ${cx} 130, ${cx + 10} 132, ${cx + 16} 138`) ;
     } else if (L.style === 'curly') {
-      for (let i = 0; i < 9; i++) { const a = Math.PI * (0.95 + i * 0.137), r = 21; front += `<circle cx="${(cx + Math.cos(a) * r).toFixed(1)}" cy="${(158 + Math.sin(a) * r * 0.9).toFixed(1)}" r="8" fill="${hr}"/>`; }
-      front += `<circle cx="${cx}" cy="141" r="10" fill="${hr}"/>`;
+      const pts = [[-20, 150], [-15, 140], [-6, 135], [5, 134], [14, 138], [20, 147], [-11, 145], [0, 141], [10, 143], [-19, 158], [20, 157]];
+      front = pts.map(([dx, cy], j) => `<circle cx="${cx + dx}" cy="${cy}" r="${j > 8 ? 5 : 7.5}" fill="${H}"/>`).join('')
+        + pts.slice(0, 9).map(([dx, cy]) => `<circle cx="${cx + dx - 2}" cy="${cy - 2.5}" r="1.8" fill="${tint(L.hair, .45)}" opacity=".45"/>`).join('');
     }
-    const ears = `<circle cx="${cx - 22}" cy="${y + 3}" r="5" fill="${shade(sk, .93)}"/><circle cx="${cx + 22}" cy="${y + 3}" r="5" fill="${shade(sk, .93)}"/>`;
-    const face = `<ellipse cx="${cx}" cy="${y}" rx="22" ry="25" fill="${sk}"/><ellipse cx="${cx}" cy="${y + 20}" rx="15" ry="6" fill="${shade(sk, .95)}" opacity=".5"/>`;
-    const brows = `<path d="M${cx - 13} 157 q5 -3 10 0 M${cx + 3} 157 q5 -3 10 0" stroke="${shade(hr, 1.1)}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
-    const eyes = `<g class="av-look"><g class="av-eyes"><ellipse cx="${cx - 8}" cy="167" rx="3.3" ry="4.2" fill="#22252B"/><ellipse cx="${cx + 8}" cy="167" rx="3.3" ry="4.2" fill="#22252B"/><circle cx="${cx - 7}" cy="165.5" r="1.2" fill="#fff"/><circle cx="${cx + 9}" cy="165.5" r="1.2" fill="#fff"/></g></g>`;
-    const nose = `<path d="M${cx} 170 q-2 5 1 6" stroke="${shade(sk, .78)}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
-    const cheeks = `<circle cx="${cx - 13}" cy="176" r="4" fill="#E58B7B" opacity=".28"/><circle cx="${cx + 13}" cy="176" r="4" fill="#E58B7B" opacity=".28"/>`;
+    const ears = [-1, 1].map(sd => `<ellipse cx="${cx + sd * 22.5}" cy="${y + 3}" rx="4.6" ry="6.2" fill="${S}"/><ellipse cx="${cx + sd * 22.5}" cy="${y + 3}" rx="2.2" ry="3.6" fill="${shade(sk, .78)}" opacity=".55"/>`).join('');
+    const face = `<path d="M${cx - 23} ${y - 3} C ${cx - 23} ${y - 31}, ${cx + 23} ${y - 31}, ${cx + 23} ${y - 3} C ${cx + 23} ${y + 14}, ${cx + 12} ${y + 27}, ${cx} ${y + 27.5} C ${cx - 12} ${y + 27}, ${cx - 23} ${y + 14}, ${cx - 23} ${y - 3} Z" fill="${S}"/>`
+      + `<ellipse cx="${cx - 7}" cy="${y - 14}" rx="9" ry="5" fill="#fff" opacity=".16"/>`
+      + `<ellipse cx="${cx - 12.5}" cy="${y + 11}" rx="6.5" ry="4.2" fill="url(#${p}bl)"/><ellipse cx="${cx + 12.5}" cy="${y + 11}" rx="6.5" ry="4.2" fill="url(#${p}bl)"/>`;
+    const bc = shade(L.hair, .95), bw = L.fem ? 2.3 : 3.1;
+    const brows = `<g class="av-brows"><path d="M${cx - 14.5} ${y - 9} Q ${cx - 9} ${y - 13.5} ${cx - 3.5} ${y - 10.5}" stroke="${bc}" stroke-width="${bw}" fill="none" stroke-linecap="round"/><path d="M${cx + 3.5} ${y - 10.5} Q ${cx + 9} ${y - 13.5} ${cx + 14.5} ${y - 9}" stroke="${bc}" stroke-width="${bw}" fill="none" stroke-linecap="round"/></g>`;
+    const eye = sd => { const ex = cx + sd * 8.6, ey = y + 1;
+      return `<ellipse cx="${ex}" cy="${ey}" rx="5.5" ry="6.2" fill="#FBFBFD"/><path d="M${ex - 5.4} ${ey - .5} Q ${ex} ${ey - 6.6} ${ex + 5.4} ${ey - .5} Q ${ex} ${ey - 4.6} ${ex - 5.4} ${ey - .5} Z" fill="${shade(sk, .8)}" opacity=".35"/>`
+        + `<circle cx="${ex + .5}" cy="${ey + .7}" r="4" fill="url(#${p}ir)"/><circle cx="${ex + .5}" cy="${ey + .7}" r="1.95" fill="#120D0A"/>`
+        + `<circle cx="${ex + 2}" cy="${ey - 1.2}" r="1.5" fill="#fff"/><circle cx="${ex - 1.2}" cy="${ey + 2.4}" r=".7" fill="#fff" opacity=".85"/>`
+        + `<path d="M${ex - 5.9} ${ey - .6} Q ${ex} ${ey - 7.6} ${ex + 5.9} ${ey - .6}" stroke="#2A1A12" stroke-width="${L.fem ? 1.9 : 1.4}" fill="none" stroke-linecap="round"/>`
+        + (L.fem ? `<path d="M${ex + sd * 5.6} ${ey - 1.4} l${sd * 2.2} -1.8" stroke="#2A1A12" stroke-width="1.3" stroke-linecap="round"/>` : '')
+        + `<path d="M${ex - 4.4} ${ey - 8} Q ${ex} ${ey - 10.4} ${ex + 4.4} ${ey - 8}" stroke="${shade(sk, .72)}" stroke-width="1" fill="none" opacity=".45"/>`; };
+    const eyes = `<g class="av-look"><g class="av-eyes">${eye(-1)}${eye(1)}</g></g>`;
+    const nose = `<ellipse cx="${cx + .6}" cy="${y + 5}" rx="1.3" ry="3.4" fill="#fff" opacity=".22"/><path d="M${cx - 1} ${y + 5} Q ${cx + 3.8} ${y + 11} ${cx - .4} ${y + 12.6}" stroke="${shade(sk, .7)}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/><ellipse cx="${cx}" cy="${y + 12.2}" rx="3.4" ry="1.4" fill="${shade(sk, .72)}" opacity=".35"/>`;
     let acc = '';
-    if (has('beard')) acc += `<path d="M${cx - 21} 170 C ${cx - 20} 194, ${cx + 20} 194, ${cx + 21} 170 C ${cx + 14} 184, ${cx - 14} 184, ${cx - 21} 170 Z" fill="${hr}" opacity=".92"/>`;
-    const mouth = `<path class="av-mouth" d="M${cx - 6} 181 q6 5 12 0 q-6 2.5 -12 0 Z" fill="#9A4B3E" stroke="#9A4B3E" stroke-width="1.6" stroke-linejoin="round"/>`;
-    if (has('glasses')) acc += `<g fill="none" stroke="#23262C" stroke-width="2"><rect x="${cx - 15}" y="161" width="13" height="11" rx="4"/><rect x="${cx + 2}" y="161" width="13" height="11" rx="4"/><path d="M${cx - 2} 166 h4 M${cx - 15} 165 l-6 -2 M${cx + 15} 165 l6 -2"/></g>`;
-    if (has('earrings')) acc += `<circle cx="${cx - 22}" cy="${y + 10}" r="2.3" fill="#C9A54C"/><circle cx="${cx + 22}" cy="${y + 10}" r="2.3" fill="#C9A54C"/>`;
-    if (has('headset')) acc += `<path d="M${cx - 25} 166 C ${cx - 27} 132, ${cx + 27} 132, ${cx + 25} 166" stroke="#1C2742" stroke-width="3.2" fill="none"/><rect x="${cx - 30}" y="160" width="9" height="14" rx="4" fill="#1C2742"/><path d="M${cx - 25} 172 q2 12 16 12" stroke="#1C2742" stroke-width="2" fill="none"/><circle cx="${cx - 9}" cy="184" r="2.4" fill="#1C2742"/>`;
-    if (has('headphones')) acc += `<path d="M${cx - 26} 164 C ${cx - 30} 124, ${cx + 30} 124, ${cx + 26} 164" stroke="#C9A54C" stroke-width="5" fill="none"/><rect x="${cx - 32}" y="157" width="11" height="17" rx="5" fill="#1A3867"/><rect x="${cx + 21}" y="157" width="11" height="17" rx="5" fill="#1A3867"/>`;
-    return `${back}${ears}${face}${front}${brows}${eyes}${nose}${cheeks}${acc}${mouth}`;
+    if (has('beard')) acc += `<path d="M${cx - 22.5} ${y + 1} C ${cx - 22} ${y + 21}, ${cx - 12} ${y + 29}, ${cx} ${y + 29.5} C ${cx + 12} ${y + 29}, ${cx + 22} ${y + 21}, ${cx + 22.5} ${y + 1} C ${cx + 19} ${y + 13}, ${cx + 12} ${y + 15.5}, ${cx} ${y + 15} C ${cx - 12} ${y + 15.5}, ${cx - 19} ${y + 13}, ${cx - 22.5} ${y + 1} Z" fill="${H}" opacity=".93"/><path d="M${cx - 8} ${y + 16.2} Q ${cx} ${y + 12.4} ${cx + 8} ${y + 16.2} Q ${cx} ${y + 15} ${cx - 8} ${y + 16.2} Z" fill="${H}"/>`;
+    const mouth = `<g class="av-mouth"><path d="M${cx - 7} ${y + 17.4} Q ${cx} ${y + 24.4} ${cx + 7} ${y + 17.4} Q ${cx} ${y + 19.8} ${cx - 7} ${y + 17.4} Z" fill="#6E2A27"/><path d="M${cx - 5.2} ${y + 18.4} Q ${cx} ${y + 20} ${cx + 5.2} ${y + 18.4} L ${cx + 4.4} ${y + 19.6} Q ${cx} ${y + 20.9} ${cx - 4.4} ${y + 19.6} Z" fill="#fff"/><path d="M${cx - 4} ${y + 22.6} Q ${cx} ${y + 24} ${cx + 4} ${y + 22.6}" stroke="${L.lips}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".7"/></g>`;
+    if (has('glasses')) acc += `<g fill="#fff" fill-opacity=".14" stroke="#1E2230" stroke-width="1.7"><rect x="${cx - 15.6}" y="${y - 5.4}" width="13.6" height="12" rx="4.6"/><rect x="${cx + 2}" y="${y - 5.4}" width="13.6" height="12" rx="4.6"/></g><path d="M${cx - 2} ${y - 1} q2 -1.4 4 0 M${cx - 15.6} ${y - 2} l-7 -2 M${cx + 15.6} ${y - 2} l7 -2" stroke="#1E2230" stroke-width="1.6" fill="none"/><path d="M${cx - 12} ${y - 3} l4 -1.2 M${cx + 5.6} ${y - 3} l4 -1.2" stroke="#fff" stroke-width="1.2" opacity=".7" stroke-linecap="round"/>`;
+    if (has('earrings')) acc += [-1, 1].map(sd => `<circle cx="${cx + sd * 22.6}" cy="${y + 11}" r="2.4" fill="url(#${p}au)"/><circle cx="${cx + sd * 22.6 - .7}" cy="${y + 10.3}" r=".7" fill="#fff" opacity=".8"/>`).join('');
+    if (has('headset')) acc += `<path d="M${cx - 25.5} ${y} C ${cx - 28} ${y - 38}, ${cx + 28} ${y - 38}, ${cx + 25.5} ${y}" stroke="#1C2742" stroke-width="3" fill="none"/><rect x="${cx - 31}" y="${y - 7}" width="10" height="15" rx="5" fill="url(#${p}mn)"/><path d="M${cx - 26} ${y + 6} q1 13 15 13" stroke="#1C2742" stroke-width="1.8" fill="none"/><circle cx="${cx - 10}" cy="${y + 19}" r="2.5" fill="#1C2742"/><circle cx="${cx - 10.6}" cy="${y + 18.3}" r=".8" fill="#9FC3F2"/>`;
+    if (has('headphones')) acc += `<path d="M${cx - 26} ${y - 2} C ${cx - 31} ${y - 44}, ${cx + 31} ${y - 44}, ${cx + 26} ${y - 2}" stroke="url(#${p}au)" stroke-width="5" fill="none"/>` + [-1, 1].map(sd => `<rect x="${cx + sd * 26.5 - 6}" y="${y - 10}" width="12" height="18" rx="6" fill="url(#${p}mn)"/><rect x="${cx + sd * 26.5 - 3.5}" y="${y - 7}" width="3" height="10" rx="1.5" fill="#fff" opacity=".18"/>`).join('');
+    return `${back}${ears}${face}${front}${brows}${eyes}${nose}${acc}${mouth}`;
   }
   // Escritorio con la persona sentada, teclado, monitor y taza.
   function deskSvg(k, cx, i) {
     const a = AGENTS[k], L = LOOK[k] || LOOK.coordinacion, working = !!office.status[k], d = `style="animation-delay:-${(i * 1.7).toFixed(1)}s"`;
-    const shirt = a.shirt, sk = L.skin;
+    const p = `av${++avSeq}-`, sk = L.skin, cl = `url(#${p}cl)`, sleeve = shade(a.shirt, .88);
     let scr = '';
-    for (let j = 0; j < 5; j++) scr += `<rect class="scr-l" style="animation-delay:${(j * .22).toFixed(2)}s" x="${cx + 50}" y="${206 + j * 8}" width="${[40, 30, 46, 24, 36][(j + i) % 5]}" height="3" rx="1.5" fill="${j === 0 ? '#E9D9AE' : '#9FC3F2'}"/>`;
-    return `<g class="desk-g ${working ? 'working' : ''}">
-      <rect x="${cx - 42}" y="176" width="84" height="94" rx="20" fill="#24324F"/><rect x="${cx - 36}" y="182" width="72" height="8" rx="4" fill="#33466E"/>
+    for (let j = 0; j < 5; j++) scr += `<rect class="scr-l" style="animation-delay:${(j * .22).toFixed(2)}s" x="${cx + 50}" y="${206 + j * 8}" width="${[40, 30, 46, 24, 36][(j + i) % 5]}" height="3" rx="1.5" fill="${j === 0 ? '#E9D9AE' : '#BCD6F7'}"/>`;
+    let neck = '';
+    if (L.neck === 'tie') neck = `<path d="M${cx - 13} 205 L ${cx} 230 L ${cx + 13} 205 Z" fill="url(#${p}in)"/><path d="M${cx - 3.4} 208 L ${cx + 3.4} 208 L ${cx + 2.4} 212 L ${cx + 4.6} 232 L ${cx} 238 L ${cx - 4.6} 232 L ${cx - 2.4} 212 Z" fill="${L.tie}"/><path d="M${cx - 1} 213 l-1.6 18" stroke="#fff" stroke-width="1" opacity=".22"/>`;
+    else if (L.neck === 'turtle') neck = `<path d="M${cx - 14} 204 L ${cx} 232 L ${cx + 14} 204 Z" fill="url(#${p}in)"/><rect x="${cx - 9.5}" y="198" width="19" height="10" rx="4.5" fill="url(#${p}in)"/>`;
+    else neck = `<path d="M${cx - 13} 205 L ${cx} 228 L ${cx + 13} 205 Z" fill="url(#${p}in)"/>` + (L.extra.includes('necklace') ? `<path d="M${cx - 7} 207 Q ${cx} 217 ${cx + 7} 207" stroke="url(#${p}au)" stroke-width="1.2" fill="none"/><circle cx="${cx}" cy="215.5" r="2" fill="url(#${p}au)"/>` : '');
+    return `<g class="desk-g ${working ? 'working' : ''}">${avDefs(k, p)}
+      <ellipse cx="${cx}" cy="358" rx="128" ry="9" fill="url(#${p}ao)"/>
+      <path d="M${cx - 40} 268 L ${cx - 44} 186 C ${cx - 44} 170, ${cx - 30} 162, ${cx} 162 C ${cx + 30} 162, ${cx + 44} 170, ${cx + 44} 186 L ${cx + 40} 268 Z" fill="url(#${p}ch)"/><path d="M${cx - 34} 176 C ${cx - 20} 168, ${cx + 20} 168, ${cx + 34} 176" stroke="#fff" stroke-width="2" opacity=".12" fill="none"/>
       <g class="av-body" ${d}>
-        <rect x="${cx - 7}" y="186" width="14" height="22" rx="5" fill="${shade(sk, .9)}"/>
-        <path d="M${cx - 42} 270 C ${cx - 42} 232, ${cx - 36} 212, ${cx - 15} 205 L ${cx + 15} 205 C ${cx + 36} 212, ${cx + 42} 232, ${cx + 42} 270 Z" fill="${shirt}"/>
-        <path d="M${cx - 13} 205 L ${cx} 226 L ${cx + 13} 205 Z" fill="${L.inner}"/>
-        <path d="M${cx - 15} 205 L ${cx - 4} 230 L ${cx - 9} 205 Z M${cx + 15} 205 L ${cx + 4} 230 L ${cx + 9} 205 Z" fill="${shade(shirt, .8)}"/>
-        <circle cx="${cx + 22}" cy="226" r="3" fill="#C9A54C"/>
-        <g class="av-head" ${d}>${headSvg(k, cx)}</g>
+        <rect x="${cx - 7.5}" y="186" width="15" height="24" rx="6" fill="${shade(sk, .9)}"/><ellipse cx="${cx}" cy="192" rx="10" ry="4.5" fill="${shade(sk, .62)}" opacity=".45"/>
+        <path d="M${cx - 44} 270 C ${cx - 45} 230, ${cx - 38} 212, ${cx - 15} 204 L ${cx + 15} 204 C ${cx + 38} 212, ${cx + 45} 230, ${cx + 44} 270 Z" fill="${cl}"/>
+        ${neck}
+        <path d="M${cx - 15} 204 L ${cx - 3} 234 L ${cx - 10} 238 L ${cx - 17} 216 Z M${cx + 15} 204 L ${cx + 3} 234 L ${cx + 10} 238 L ${cx + 17} 216 Z" fill="${tint(a.shirt, .12)}"/>
+        <path d="M${cx - 15} 204 L ${cx - 3} 234 M${cx + 15} 204 L ${cx + 3} 234" stroke="${shade(a.shirt, .6)}" stroke-width="1" opacity=".6"/>
+        <path d="M${cx - 38} 222 C ${cx - 30} 214, ${cx - 22} 210, ${cx - 16} 208" stroke="#fff" stroke-width="2.2" opacity=".14" fill="none" stroke-linecap="round"/>
+        <circle cx="${cx}" cy="248" r="2" fill="${shade(a.shirt, .55)}"/><circle cx="${cx}" cy="260" r="2" fill="${shade(a.shirt, .55)}"/>
+        <path d="M${cx + 20} 226 l7 0 l-1 4 l-5 0 Z" fill="url(#${p}au)"/>
+        <g class="av-head" ${d}>${headSvg(k, cx, p)}</g>
       </g>
-      <rect x="${cx - 120}" y="266" width="240" height="12" rx="4" fill="#FFFFFF"/><rect x="${cx - 112}" y="278" width="224" height="76" fill="#F1E9DC"/><rect x="${cx - 112}" y="278" width="224" height="6" fill="#E2D6C2"/>
-      <rect x="${cx - 32}" y="259" width="64" height="8" rx="2" fill="#D7DEEA"/><rect x="${cx - 28}" y="261" width="56" height="2" rx="1" fill="#B9C5D9"/>
-      <path d="M${cx - 34} 222 C ${cx - 44} 240, ${cx - 34} 256, ${cx - 18} 260" stroke="${shade(shirt, .9)}" stroke-width="13" fill="none" stroke-linecap="round"/>
-      <path d="M${cx + 34} 222 C ${cx + 44} 240, ${cx + 34} 256, ${cx + 18} 260" stroke="${shade(shirt, .9)}" stroke-width="13" fill="none" stroke-linecap="round"/>
-      <ellipse class="av-hand-l" cx="${cx - 16}" cy="260" rx="7" ry="5.5" fill="${sk}"/><ellipse class="av-hand-r" cx="${cx + 16}" cy="260" rx="7" ry="5.5" fill="${sk}"/>
-      <rect x="${cx + 40}" y="194" width="74" height="56" rx="5" fill="#1C2742"/><rect x="${cx + 44}" y="198" width="66" height="47" rx="2" fill="${working ? '#3E6DB5' : '#2A3A5C'}" class="${working ? 'glow' : ''}"/>${scr}
-      <rect x="${cx + 73}" y="250" width="8" height="12" fill="#1C2742"/><rect x="${cx + 61}" y="262" width="32" height="5" rx="2" fill="#1C2742"/>
-      <rect x="${cx - 100}" y="248" width="17" height="18" rx="3" fill="${L.mug}" stroke="#D9DEE6"/><path d="M${cx - 83} 252 q7 0 7 6 q0 6 -7 6" stroke="#D9DEE6" stroke-width="2.5" fill="none"/>
-      <g class="steam"><path d="M${cx - 95} 243 q-3 -5 0 -9 q3 -4 0 -8" stroke="#C9D3E2" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M${cx - 88} 243 q-3 -5 0 -9 q3 -4 0 -8" stroke="#C9D3E2" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+      <path d="M${cx - 35} 222 C ${cx - 47} 240, ${cx - 36} 256, ${cx - 20} 260" stroke="${sleeve}" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M${cx - 40} 230 C ${cx - 44} 240, ${cx - 38} 250, ${cx - 30} 255" stroke="#fff" stroke-width="2" opacity=".14" fill="none" stroke-linecap="round"/>
+      <path d="M${cx + 35} 222 C ${cx + 47} 240, ${cx + 36} 256, ${cx + 20} 260" stroke="${shade(a.shirt, .74)}" stroke-width="14" fill="none" stroke-linecap="round"/>
+      <rect x="${cx - 122}" y="265" width="244" height="13" rx="5" fill="url(#${p}dk)"/><rect x="${cx - 122}" y="265" width="244" height="3" rx="1.5" fill="#fff" opacity=".7"/>
+      <rect x="${cx - 112}" y="278" width="224" height="76" fill="#EFE5D4"/><rect x="${cx - 112}" y="278" width="224" height="10" fill="#000" opacity=".07"/><rect x="${cx - 112}" y="340" width="224" height="14" fill="#000" opacity=".05"/>
+      <ellipse cx="${cx}" cy="266" rx="40" ry="3.4" fill="#0B1A33" opacity=".12"/>
+      <rect x="${cx - 32}" y="258" width="64" height="8" rx="2.5" fill="#E1E7F0"/><rect x="${cx - 32}" y="264" width="64" height="2" rx="1" fill="#AEB9CC"/><rect x="${cx - 28}" y="260" width="56" height="2" rx="1" fill="#C3CEDF"/>
+      <g class="av-hand-l"><ellipse cx="${cx - 17}" cy="259.5" rx="7.2" ry="5.6" fill="url(#${p}sk)"/><path d="M${cx - 21} 262 l0 2 M${cx - 17.5} 262.6 l0 2 M${cx - 14} 262 l0 2" stroke="${shade(sk, .72)}" stroke-width="1" stroke-linecap="round"/></g>
+      <g class="av-hand-r"><ellipse cx="${cx + 17}" cy="259.5" rx="7.2" ry="5.6" fill="url(#${p}sk)"/><path d="M${cx + 21} 262 l0 2 M${cx + 17.5} 262.6 l0 2 M${cx + 14} 262 l0 2" stroke="${shade(sk, .72)}" stroke-width="1" stroke-linecap="round"/></g>
+      <rect x="${cx + 40}" y="194" width="74" height="56" rx="6" fill="url(#${p}mn)"/><rect x="${cx + 44}" y="198" width="66" height="47" rx="2.5" fill="${working ? `url(#${p}sc)` : '#283858'}" class="${working ? 'glow' : ''}"/>${scr}
+      <path d="M${cx + 44} 198 L ${cx + 70} 198 L ${cx + 52} 245 L ${cx + 44} 245 Z" fill="#fff" opacity=".07"/>
+      <rect x="${cx + 73}" y="250" width="8" height="12" fill="#1C2742"/><path d="M${cx + 60} 266 L ${cx + 94} 266 L ${cx + 90} 261 L ${cx + 64} 261 Z" fill="url(#${p}mn)"/>
+      <rect x="${cx - 101}" y="247" width="18" height="19" rx="3.5" fill="url(#${p}mg)"/><ellipse cx="${cx - 92}" cy="247.5" rx="9" ry="2.2" fill="#5A3A22"/><path d="M${cx - 83} 251 q8 0 8 6.5 q0 6.5 -8 6.5" stroke="${shade(L.mug, .8)}" stroke-width="2.6" fill="none"/>
+      <g class="steam"><path d="M${cx - 96} 242 q-3 -5 0 -9 q3 -4 0 -8" stroke="#C9D3E2" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M${cx - 89} 242 q-3 -5 0 -9 q3 -4 0 -8" stroke="#C9D3E2" stroke-width="2" fill="none" stroke-linecap="round"/></g>
     </g>`;
   }
   // Cara para los círculos de avatar (panel del agente, resultados).
-  const faceSvg = k => `<svg viewBox="-34 128 68 68" class="face-svg" aria-hidden="true">${headSvg(k, 0)}</svg>`;
+  const faceSvg = k => { const p = `av${++avSeq}-`; return `<svg viewBox="-34 128 68 68" class="face-svg" aria-hidden="true">${avDefs(k, p)}${headSvg(k, 0, p)}</svg>`; };
 
   // ---------------------------------------------------------------- Dictado central: dilo y Valeria lo asigna
   const voice = { text: '', partial: '', state: 'idle', last: null, local: null };
@@ -2461,10 +2523,8 @@ Responde SOLO JSON: {"destino":"tarea|constructora|alianza|piezas|textos|peticio
     [24, 248, 1128, 1352].forEach(x => s += `<rect x="${x}" y="${T}" width="26" height="${250 - T}" fill="#1A3867"/>`);
     // muro central con logo
     s += `<rect x="470" y="${T}" width="460" height="${250 - T}" fill="#FBFCFE"/><rect x="470" y="${T}" width="460" height="${250 - T}" fill="none" stroke="#E3E9F2"/>`;
-    s += `<g transform="translate(659 -84) scale(.75)"><rect x="0" y="40" width="18" height="44" fill="#95762F"/><rect x="24" y="18" width="20" height="66" fill="#C9A54C"/><rect x="50" y="0" width="22" height="84" fill="#1A3867"/><rect x="78" y="28" width="18" height="56" fill="#2B5297"/><path d="M-8 84 L120 84" stroke="#95762F" stroke-width="3"/></g>`;
-    s += `<text x="700" y="26" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="40" font-weight="800" fill="#1A3867" letter-spacing="-1">Alianza</text>
-      <text x="700" y="48" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="16" font-weight="600" fill="#2B5297">Grupo Inmobiliario</text>
-      <text x="700" y="74" text-anchor="middle" font-family="Caveat,cursive" font-size="24" font-weight="700" fill="#95762F">Juntos logramos más</text>`;
+    s += `<rect x="502" y="-74" width="396" height="136" rx="16" fill="#FFFFFF" stroke="#E3E9F2"/><image href="${ALZ_LOGO}" x="516" y="-62" width="368" height="98" preserveAspectRatio="xMidYMid meet"/>
+      <text x="700" y="56" text-anchor="middle" font-family="Caveat,cursive" font-size="22" font-weight="700" fill="#95762F">Juntos logramos más</text>`;
     // piso
     s += `<rect x="0" y="250" width="${W}" height="${H - 250}" fill="url(#floor)"/><rect x="0" y="248" width="${W}" height="4" fill="#CBBFA8"/>`;
     // plantas
