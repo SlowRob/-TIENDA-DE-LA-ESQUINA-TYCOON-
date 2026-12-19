@@ -19,6 +19,8 @@ Barra lateral azul con: **Inicio · Tareas · Comité Constructora · Comité Al
 
 ## Tareas
 
+- Los encabezados de la tabla (Descripción, Proyecto, Asignado a, Fecha límite, Estado) son filtros: tócalos para filtrar u ordenar; el filtro activo se ve en dorado y se quita con **Quitar filtros de columnas**.
+- **Mis tareas** muestra solo las de General / AGI; **Equipo**, las asignadas a otras personas o a los agentes.
 - Toca el círculo ✓ al inicio de cada fila para marcarla como hecha (o resuelto, si es de comité) sin abrir la ficha; aparece **Deshacer** por unos segundos. Tocar el resto de la fila abre la ficha.
 - Tabla completa (Lista o Por proyecto) más el registro rápido. Arriba eliges qué vas a registrar:
   - **✓ Tarea:** una tarea general, con fecha, hora, aviso, categoría y prioridad. La app toma sola la fecha y la hora que escribas ("viernes a las 10 am").

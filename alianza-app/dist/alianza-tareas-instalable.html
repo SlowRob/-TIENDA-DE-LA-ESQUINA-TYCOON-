@@ -962,6 +962,31 @@ tr:has(.chk.on) .c-desc b { text-decoration: line-through; color: var(--texto-2)
 #toast.show.has-act { pointer-events: auto; }
 #toast button { margin-left: 10px; background: transparent; border: 1px solid rgba(255, 255, 255, .6); color: #fff; border-radius: 8px; padding: 4px 10px; font: inherit; font-weight: 700; cursor: pointer; }
 
+/* ------------------------------------------------ v10.2: encabezados de la tabla como filtros */
+.tbl th { white-space: nowrap; vertical-align: top; }
+.th-f { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 8px; margin: -4px -8px; border-radius: 8px; font: inherit; font-weight: 700; color: var(--azul); cursor: pointer; text-align: left; }
+.th-f:hover { background: #E8EEF8; }
+.th-f:focus-visible { outline: 3px solid rgba(149, 118, 47, .35); }
+.th-car { font-size: 11px; opacity: .55; }
+.th-f.on { background: #F5EEDB; color: #6E5520; }
+.th-f.on .th-car { opacity: 1; color: var(--dorado); }
+.th-f small { flex-basis: 100%; font-size: 11.5px; font-weight: 600; color: var(--dorado); max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.th-act { color: var(--azul); }
+.th-pop { max-height: min(420px, 70vh); overflow-y: auto; }
+.th-pop hr { border: 0; border-top: 1px solid #E4E9F2; margin: 4px 0; }
+.th-pop button.on { font-weight: 700; color: var(--azul); background: #F1F4FA; }
+.th-tick { width: 14px; flex: none; color: var(--dorado); font-weight: 800; }
+.th-clear { display: inline-block; margin: 8px 4px 0; }
+.tbl tr.empty-row td { padding: 0; }
+@media (max-width: 900px) {
+  .tbl thead { display: block; }
+  .tbl thead tr { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 4px; border-bottom: 1px solid #E4E9F2; background: #F6F8FC; }
+  .tbl thead th { display: block; width: auto; padding: 0; border: 0; background: none; }
+  .tbl thead th.th-act { display: none; }
+  .th-f { margin: 0; padding: 7px 10px; border: 1px solid #D6DFEC; background: #fff; border-radius: 999px; font-size: 13px; }
+  .th-f small { flex-basis: auto; max-width: 120px; }
+}
+
 </style>
 </head>
 <body>
@@ -3208,13 +3233,64 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
   function allRows(f = {}) {
     const q = norm(f.q || '');
     return tasks.map(rowOf).filter(r =>
-      (!f.scope || f.scope === 'todas' || (f.scope === 'mias' ? r.asignado === 'Yo' : r.asignado !== 'Yo')) &&
+      (!f.scope || f.scope === 'todas' || (f.scope === 'mias' ? r.project === 'General / AGI' : r.asignado !== 'Yo')) &&
+      (!f.asig || r.asignado === f.asig) && (!f.fecha || fechaOk(r, f.fecha)) &&
       (!f.project || r.project === f.project) && (!f.tipo || r.tipo === f.tipo) &&
       (!f.estado ? true : f.estado === 'abiertas' ? r.estado !== 'completada' : r.estado === f.estado) &&
       (!q || norm(r.title + ' ' + r.project + ' ' + r.asignado).includes(q)));
   }
   const rank = { vencida: 0, sinrespuesta: 1, pendiente: 2, proceso: 3, completada: 4 };
-  const sortRows = rows => rows.sort((a, b) => rank[a.estado] - rank[b.estado] || (a.due || '9').localeCompare(b.due || '9'));
+  const sortRows = (rows, f = {}) => rows.sort(
+    f.sort === 'az' ? (a, b) => a.title.localeCompare(b.title, 'es') :
+    f.sort === 'proj' ? (a, b) => a.project.localeCompare(b.project, 'es') || rank[a.estado] - rank[b.estado] :
+    f.sort === 'asig' ? (a, b) => a.asignado.localeCompare(b.asignado, 'es') || rank[a.estado] - rank[b.estado] :
+    f.sort === 'due' ? (a, b) => (a.due || '9').localeCompare(b.due || '9') :
+    f.sort === 'due-desc' ? (a, b) => (b.due || '').localeCompare(a.due || '') :
+    (a, b) => rank[a.estado] - rank[b.estado] || (a.due || '9').localeCompare(b.due || '9'));
+  // Filtro por fecha límite
+  const FECHAS = { vencidas: 'Vencidas', hoy: 'Hoy', semana: 'Próximos 7 días', mes: 'Este mes', sinfecha: 'Sin fecha' };
+  function fechaOk(r, k) {
+    const today = todayStr(), d = r.due;
+    if (k === 'sinfecha') return !d;
+    if (!d) return false;
+    if (k === 'vencidas') return d < today && r.estado !== 'completada';
+    if (k === 'hoy') return d === today;
+    if (k === 'semana') { const e = new Date(today + 'T12:00:00'); e.setDate(e.getDate() + 7); return d >= today && d <= ymd(e.toISOString()); }
+    if (k === 'mes') return d.slice(0, 7) === today.slice(0, 7);
+    return true;
+  }
+  // Encabezados de la tabla como filtros: cada uno abre sus opciones.
+  function thOptions(key, f) {
+    const opt = (field, v, label) => ({ field, v, label, on: (f[field] || '') === v });
+    if (key === 'desc') return [opt('sort', '', 'Orden normal (urgentes primero)'), opt('sort', 'az', 'Orden A → Z'), '—', opt('tipo', '', 'Todos los tipos'), ...Object.entries(TIPO).map(([k, v]) => opt('tipo', k, `${v.ico} ${v.label}`))];
+    if (key === 'project') return [opt('project', '', 'Todos los proyectos'), ...projects.map(p => opt('project', p, p)), '—', opt('sort', 'proj', 'Ordenar por proyecto')];
+    if (key === 'asig') { const names = [...new Set(allRows({ ...f, asig: '' }).map(r => r.asignado))].sort((a, b) => a === 'Yo' ? -1 : b === 'Yo' ? 1 : a.localeCompare(b, 'es'));
+      return [opt('asig', '', 'Todos'), ...names.map(n => opt('asig', n, n)), '—', opt('sort', 'asig', 'Ordenar por asignado')]; }
+    if (key === 'fecha') return [opt('fecha', '', 'Todas las fechas'), ...Object.entries(FECHAS).map(([k, v]) => opt('fecha', k, v)), '—', opt('sort', 'due', 'Más próximas primero'), opt('sort', 'due-desc', 'Más lejanas primero')];
+    if (key === 'estado') return [opt('estado', '', 'Todos los estados'), opt('estado', 'abiertas', 'Abiertas'), ...Object.entries(EST).map(([k, v]) => opt('estado', k, v.label))];
+    return [];
+  }
+  function thActive(key, f) {
+    if (key === 'desc') return f.tipo ? TIPO[f.tipo]?.label : f.sort === 'az' ? 'A → Z' : '';
+    if (key === 'project') return f.project || '';
+    if (key === 'asig') return f.asig || '';
+    if (key === 'fecha') return f.fecha ? FECHAS[f.fecha] : f.sort === 'due' ? 'Próximas primero' : f.sort === 'due-desc' ? 'Lejanas primero' : '';
+    if (key === 'estado') return f.estado === 'abiertas' ? '' : f.estado ? EST[f.estado]?.label : 'Todos';
+    return '';
+  }
+  function thMenu(anchor, key, f, rerender) {
+    document.querySelector('.menu-pop')?.remove();
+    const m = document.createElement('div'); m.className = 'menu-pop th-pop';
+    const items = thOptions(key, f);
+    m.innerHTML = items.map((o, i) => o === '—' ? '<hr>' : `<button data-i="${i}" class="${o.on ? 'on' : ''}"><span class="th-tick">${o.on ? '✓' : ''}</span>${esc(o.label)}</button>`).join('');
+    document.body.appendChild(m);
+    const r = anchor.getBoundingClientRect();
+    m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 4)) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px';
+    const close = () => { m.remove(); document.removeEventListener('click', outside, true); };
+    const outside = e => { if (!m.contains(e.target) && e.target !== anchor) close(); };
+    setTimeout(() => document.addEventListener('click', outside, true), 0);
+    m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const o = items[+b.dataset.i]; f[o.field] = o.v; close(); rerender(); });
+  }
 
   function kpisHtml(rows) {
     const c = k => rows.filter(r => r.estado === k).length;
@@ -3228,14 +3304,17 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
   }
   function filtersHtml(f) {
     return `<div class="pills">
-      ${[['todas', 'Todas'], ['mias', 'Mis tareas'], ['equipo', 'Equipo']].map(([k, l]) => `<button class="pill ${f.scope === k ? 'active' : ''}" data-scope="${k}">${l}</button>`).join('')}
+      ${[['todas', 'Todas', ''], ['mias', 'Mis tareas', 'Solo las de General / AGI'], ['equipo', 'Equipo', 'Asignadas a otras personas o a los agentes']].map(([k, l, tt]) => `<button class="pill ${f.scope === k ? 'active' : ''}" data-scope="${k}" ${tt ? `title="${tt}"` : ''}>${l}</button>`).join('')}
       <select class="pill-sel" data-f="project" aria-label="Proyecto"><option value="">Proyectos</option>${projects.map(p => `<option ${p === f.project ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
       <select class="pill-sel" data-f="tipo" aria-label="Tipo"><option value="">Tipo</option>${Object.entries(TIPO).map(([k, v]) => `<option value="${k}" ${k === f.tipo ? 'selected' : ''}>${v.ico} ${v.label}</option>`).join('')}</select>
       <select class="pill-sel" data-f="estado" aria-label="Estado"><option value="">Estados</option><option value="abiertas" ${f.estado === 'abiertas' ? 'selected' : ''}>Abiertas</option>${Object.entries(EST).map(([k, v]) => `<option value="${k}" ${k === f.estado ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
     </div>`;
   }
-  function tableHtml(rows, { limit = 0, group = false } = {}) {
-    if (!rows.length) return '<div class="empty">No hay tareas con estos filtros.</div>';
+  function tableHtml(rows, { limit = 0, group = false } = {}, f = {}) {
+    const th = (key, label) => { const act = thActive(key, f); return `<th><button type="button" class="th-f ${act ? 'on' : ''}" data-th="${key}" aria-haspopup="menu">${label}<span class="th-car" aria-hidden="true">▾</span>${act ? `<small>${esc(act)}</small>` : ''}</button></th>`; };
+    const head = `<thead><tr>${th('desc', 'Descripción')}${th('project', 'Proyecto')}${th('asig', 'Asignado a')}${th('fecha', 'Fecha límite')}${th('estado', 'Estado')}<th class="th-act">Acciones</th></tr></thead>`;
+    const anyCol = f.asig || f.fecha || f.tipo || f.project || (f.estado && f.estado !== 'abiertas') || f.sort;
+    if (!rows.length) return `<div class="tbl-wrap"><table class="tbl">${head}<tbody><tr class="empty-row"><td colspan="6"><div class="empty">No hay tareas con estos filtros.${anyCol ? ' <button type="button" class="link-btn" data-thclear>Quitar filtros de columnas</button>' : ''}</div></td></tr></tbody></table></div>`;
     const shown = limit ? rows.slice(0, limit) : rows;
     const row = r => `<tr data-row="${esc(r.id)}" tabindex="0">
         <td class="c-desc"><div class="cd"><button type="button" class="chk ${r.estado === 'completada' ? 'on' : ''}" data-chk="${esc(r.id)}" aria-pressed="${r.estado === 'completada'}" title="${r.estado === 'completada' ? 'Reabrir' : r.tipo === 'tarea' ? 'Marcar como hecha' : 'Marcar resuelto'}" aria-label="${r.estado === 'completada' ? 'Reabrir' : 'Marcar como hecha'}: ${esc(r.title)}">✓</button><span><b>${esc(r.title)}</b>${r.tipo !== 'tarea' ? `<small>${TIPO[r.tipo].ico} ${TIPO[r.tipo].label}</small>` : ''}</span></div></td>
@@ -3250,7 +3329,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
       const g = {}; shown.forEach(r => (g[r.project] = g[r.project] || []).push(r));
       body = Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([p, arr]) => `<tr class="grp"><td colspan="6"><b>${esc(p)}</b> <span class="sub">${arr.length} · ${arr.filter(r => r.estado !== 'completada').length} abiertas</span></td></tr>${arr.map(row).join('')}`).join('');
     } else body = shown.map(row).join('');
-    return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Descripción</th><th>Proyecto</th><th>Asignado a</th><th>Fecha límite</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>${body}</tbody></table></div>
+    return `<div class="tbl-wrap"><table class="tbl">${head}<tbody>${body}</tbody></table></div>${anyCol ? '<button type="button" class="link-btn th-clear" data-thclear>✕ Quitar filtros de columnas</button>' : ''}
       ${limit && rows.length > limit ? `<button class="btn btn-ghost btn-sm see-all" data-go="tareas">Ver las ${rows.length} →</button>` : ''}`;
   }
   function bindTable(root, f, rerender) {
@@ -3269,6 +3348,8 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     });
     root.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopPropagation(); rowMenu(b, b.dataset.menu, rerender); });
     root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
+    root.querySelectorAll('[data-th]').forEach(b => b.onclick = e => { e.stopPropagation(); thMenu(b, b.dataset.th, f, rerender); });
+    root.querySelectorAll('[data-thclear]').forEach(b => b.onclick = () => { Object.assign(f, { asig: '', fecha: '', tipo: '', project: '', sort: '', estado: 'abiertas' }); rerender(); });
   }
   // Marca como hecha (o resuelto, si es de comité) o la reabre. Devuelve true si quedó hecha.
   function toggleDone(t) {
@@ -3670,7 +3751,7 @@ Responde SOLO JSON: {"destino":"tarea|constructora|alianza|piezas|textos|peticio
   }
 
   // ---------------------------------------------------------------- Vista Inicio
-  ui.home = { scope: 'todas', project: '', tipo: '', estado: 'abiertas', q: '' };
+  ui.home = { scope: 'todas', project: '', tipo: '', estado: 'abiertas', q: '', asig: '', fecha: '', sort: '' };
   // Franja de atajos: recordatorios, entregables por aprobar, comité y correo.
   function stripHtml() {
     const today = todayStr(), open = tasks.filter(t => !isComite(t) && t.status !== 'done');
@@ -3685,12 +3766,12 @@ Responde SOLO JSON: {"destino":"tarea|constructora|alianza|piezas|textos|peticio
       card('bandeja', '✉️', ib ? `${ib.total || 0} sin leer` : 'Correo', ib ? `Resumen ${esc(ago(ib.at))}` : 'Sofía lo resume en solo lectura');
   }
   function homeTasksHtml() {
-    const f = ui.home, rows = sortRows(allRows(f));
+    const f = ui.home, rows = sortRows(allRows(f), f);
     return `<div class="tc-head"><span class="tc-ico">✓</span><div><h2>Tareas</h2><small>Gestiona y da seguimiento a todas tus tareas, las de tu equipo y las de comité</small></div>
             <label class="search"><span>🔍</span><input id="hQ" placeholder="Buscar tareas…" value="${esc(f.q)}"></label></div>
           ${kpisHtml(allRows({ ...f, estado: '' }))}
           ${filtersHtml(f)}
-          ${tableHtml(rows, { limit: 8 })}`;
+          ${tableHtml(rows, { limit: 8 }, f)}`;
   }
   // Redibuja solo el recuadro de tareas (sin tocar la oficina ni el panel del agente).
   function renderHomeTasks(force = false) {
@@ -3726,10 +3807,10 @@ Responde SOLO JSON: {"destino":"tarea|constructora|alianza|piezas|textos|peticio
   };
 
   // ---------------------------------------------------------------- Vista Tareas (tablero completo)
-  ui.tt = { scope: 'todas', project: '', tipo: '', estado: 'abiertas', q: '', group: false };
+  ui.tt = { scope: 'todas', project: '', tipo: '', estado: 'abiertas', q: '', group: false, asig: '', fecha: '', sort: '' };
   const tareasQuick = views.tareas;
   views.tareas = () => {
-    const f = ui.tt, rows = sortRows(allRows(f));
+    const f = ui.tt, rows = sortRows(allRows(f), f);
     const full = tareasQuick();
     const quick = full.slice(full.indexOf('<form id="quickTask"'), full.indexOf('</form>', full.indexOf('<form id="quickTask"')) + 7);
     return `<div class="page-head"><span class="tc-ico">✓</span><div><h1>Tareas</h1><p class="sub">Todo en un solo lugar: tus tareas, las de tu equipo y los temas de comité, por proyecto.</p></div></div>
@@ -3740,7 +3821,7 @@ Responde SOLO JSON: {"destino":"tarea|constructora|alianza|piezas|textos|peticio
           <button class="btn btn-ghost btn-sm" id="btnIcsAll">📅 Exportar al calendario</button></div>
         ${kpisHtml(allRows({ ...f, estado: '' }))}
         ${filtersHtml(f)}
-        ${tableHtml(rows, { group: f.group })}
+        ${tableHtml(rows, { group: f.group }, f)}
       </section>`;
   };
   const tareasQuickAfter = tareasQuick.after;
