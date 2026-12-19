@@ -18,6 +18,8 @@ Barra lateral azul con: **Inicio · Tareas · Comité Constructora · Comité Al
 - Resumen por proyecto y descargas en Excel de todas las tareas y de los comités (Excel, PDF o texto).
 
 ## Tareas
+
+- Toca el círculo ✓ al inicio de cada fila para marcarla como hecha (o resuelto, si es de comité) sin abrir la ficha; aparece **Deshacer** por unos segundos. Tocar el resto de la fila abre la ficha.
 - Tabla completa (Lista o Por proyecto) más el registro rápido. Arriba eliges qué vas a registrar:
   - **✓ Tarea:** una tarea general, con fecha, hora, aviso, categoría y prioridad. La app toma sola la fecha y la hora que escribas ("viernes a las 10 am").
   - **🏗️ Comité constructora:** un tema para el comité con la constructora de un proyecto. Hay que elegir el proyecto.

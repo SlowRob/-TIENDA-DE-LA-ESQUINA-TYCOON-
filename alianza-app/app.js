@@ -250,10 +250,12 @@
   const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
   const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
 
-  function toast(msg) {
+  function toast(msg, action) {
     const el = $('#toast');
-    el.textContent = msg; el.classList.add('show');
-    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3200);
+    el.textContent = msg; el.classList.toggle('has-act', !!action);
+    if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.onclick = () => { el.classList.remove('show'); action.fn(); }; el.append(' ', b); }
+    el.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), action ? 6000 : 3200);
   }
 
   const validDay = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && +d.slice(0, 4) > 2000 && +d.slice(0, 4) < 2100 && !isNaN(new Date(d + 'T12:00:00'));
@@ -2164,7 +2166,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     if (!rows.length) return '<div class="empty">No hay tareas con estos filtros.</div>';
     const shown = limit ? rows.slice(0, limit) : rows;
     const row = r => `<tr data-row="${esc(r.id)}" tabindex="0">
-        <td class="c-desc"><div class="cd"><span class="t-ico" style="color:${TIPO[r.tipo].color}" title="${TIPO[r.tipo].label}">${TIPO[r.tipo].ico}</span><span><b>${esc(r.title)}</b>${r.tipo !== 'tarea' ? `<small>${TIPO[r.tipo].label}</small>` : ''}</span></div></td>
+        <td class="c-desc"><div class="cd"><button type="button" class="chk ${r.estado === 'completada' ? 'on' : ''}" data-chk="${esc(r.id)}" aria-pressed="${r.estado === 'completada'}" title="${r.estado === 'completada' ? 'Reabrir' : r.tipo === 'tarea' ? 'Marcar como hecha' : 'Marcar resuelto'}" aria-label="${r.estado === 'completada' ? 'Reabrir' : 'Marcar como hecha'}: ${esc(r.title)}">✓</button><span><b>${esc(r.title)}</b>${r.tipo !== 'tarea' ? `<small>${TIPO[r.tipo].ico} ${TIPO[r.tipo].label}</small>` : ''}</span></div></td>
         <td class="c-proj" data-label="Proyecto">${esc(r.project)}</td>
         <td class="c-asig" data-label="Asignado a"><span class="av" style="background:${r.agent ? AGENTS[r.agent].shirt : r.asignado === 'Yo' ? BRAND.azul : avatarColor(r.asignado)}">${esc(r.asignado === 'Yo' ? initials(userName()) : initials(r.asignado))}</span>${esc(r.asignado)}${r.agent ? ' <small class="ag-tag">IA</small>' : ''}</td>
         <td class="c-date" data-label="Fecha límite">${r.due ? `📅 ${esc(new Date(r.due + 'T12:00:00').toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }))}` : '<span class="sub">—</span>'}</td>
@@ -2183,9 +2185,27 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     root.querySelectorAll('[data-scope]').forEach(b => b.onclick = () => { f.scope = b.dataset.scope; rerender(); });
     root.querySelectorAll('[data-f]').forEach(s => s.onchange = () => { f[s.dataset.f] = s.value; rerender(); });
     const open = id => { const t = tasks.find(x => x.id === id); if (!t) return; isComite(t) ? openComite(id) : openTask(id); };
-    root.querySelectorAll('[data-row]').forEach(tr => { tr.onclick = e => { if (!e.target.closest('.dots')) open(tr.dataset.row); }; tr.onkeydown = e => { if (e.key === 'Enter') open(tr.dataset.row); }; });
+    root.querySelectorAll('[data-row]').forEach(tr => { tr.onclick = e => { if (!e.target.closest('.dots, .chk')) open(tr.dataset.row); }; tr.onkeydown = e => { if (e.key === 'Enter' && !e.target.closest('.chk, .dots')) open(tr.dataset.row); }; });
+    root.querySelectorAll('[data-chk]').forEach(b => b.onclick = e => {
+      e.stopPropagation(); const t = tasks.find(x => x.id === b.dataset.chk); if (!t) return;
+      const snap = { status: t.status, estado: t.estado, doneAt: t.doneAt, hl: (t.history || []).length };
+      const nowDone = toggleDone(t); saveTasks();
+      b.classList.toggle('on', nowDone); b.closest('tr')?.classList.toggle('just-done', nowDone);
+      const undo = () => { const x = tasks.find(y => y.id === t.id); if (!x) return; x.status = snap.status; if (snap.estado !== undefined) x.estado = snap.estado; x.doneAt = snap.doneAt; if (x.history) x.history.length = snap.hl; saveTasks(); rerender(); };
+      toast(nowDone ? `✓ Hecha: ${t.title.slice(0, 50)}` : `Reabierta: ${t.title.slice(0, 50)}`, { label: 'Deshacer', fn: undo });
+      setTimeout(rerender, nowDone ? 650 : 0);
+    });
     root.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopPropagation(); rowMenu(b, b.dataset.menu, rerender); });
     root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => setView(b.dataset.go));
+  }
+  // Marca como hecha (o resuelto, si es de comité) o la reabre. Devuelve true si quedó hecha.
+  function toggleDone(t) {
+    if (isComite(t)) {
+      const done = t.estado === 'resuelto'; t.estado = done ? 'curso' : 'resuelto'; t.status = done ? 'todo' : 'done';
+      (t.history = t.history || []).push({ t: Date.now(), type: 'estado', text: `Estado: ${CST[t.estado].label}` });
+      if (!done) t.doneAt = Date.now(); return !done;
+    }
+    const done = t.status === 'done'; t.status = done ? 'todo' : 'done'; if (!done) t.doneAt = Date.now(); return !done;
   }
   function rowMenu(anchor, id, rerender) {
     document.querySelector('.menu-pop')?.remove();
@@ -2210,10 +2230,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
       if (a === 'open') { close(); return cmt ? openComite(id) : openTask(id); }
       if (a === 'work') { close(); return workOnTask(id); }
       if (a === 'del') return confirmClick(b, '¿Seguro? Toca otra vez', () => { tasks = tasks.filter(x => x.id !== id); saveTasks(); close(); rerender(); });
-      if (a === 'toggle') {
-        if (cmt) { const before = t.estado; t.estado = done ? 'curso' : 'resuelto'; t.status = t.estado === 'resuelto' ? 'done' : 'todo'; (t.history = t.history || []).push({ t: Date.now(), type: 'estado', text: `Estado: ${CST[t.estado].label}` }); if (before !== 'resuelto' && t.estado === 'resuelto') t.doneAt = Date.now(); }
-        else { t.status = done ? 'todo' : 'done'; if (!done) t.doneAt = Date.now(); }
-      }
+      if (a === 'toggle') toggleDone(t);
       if (a === 'doing') t.status = 'doing';
       saveTasks(); close(); rerender();
     });

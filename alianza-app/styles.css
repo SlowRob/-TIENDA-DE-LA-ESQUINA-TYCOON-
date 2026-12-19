@@ -934,3 +934,17 @@ dialog::backdrop { background: rgba(14, 29, 56, .55); backdrop-filter: blur(2px)
 .sb-brand.logo { display: block; padding: 0 2px 18px; }
 .sb-brand.logo .sb-card { display: block; background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); border-bottom: 3px solid #C9A54C; }
 .sb-brand.logo img { display: block; width: 100%; height: auto; }
+
+/* ------------------------------------------------ v10.1: chulito para completar con un toque */
+.chk { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #9DB0CE; background: #fff; color: transparent; font-size: 16px; font-weight: 800; line-height: 1; display: grid; place-items: center; cursor: pointer; transition: background .15s, border-color .15s, color .15s, transform .15s; padding: 0; }
+.chk:hover { border-color: #2E9E62; color: #2E9E62; background: #EEF8F2; }
+.chk:focus-visible { outline: 3px solid rgba(46, 158, 98, .35); outline-offset: 2px; }
+.chk.on { background: #2E9E62; border-color: #2E9E62; color: #fff; }
+.chk:active { transform: scale(.88); }
+tr.just-done .chk { animation: chkPop .35s ease-out; }
+tr.just-done td { transition: opacity .5s .15s; opacity: .45; }
+tr.just-done .c-desc b { text-decoration: line-through; }
+tr:has(.chk.on) .c-desc b { text-decoration: line-through; color: var(--texto-2); }
+@keyframes chkPop { 50% { transform: scale(1.25); } }
+#toast.show.has-act { pointer-events: auto; }
+#toast button { margin-left: 10px; background: transparent; border: 1px solid rgba(255, 255, 255, .6); color: #fff; border-radius: 8px; padding: 4px 10px; font: inherit; font-weight: 700; cursor: pointer; }
