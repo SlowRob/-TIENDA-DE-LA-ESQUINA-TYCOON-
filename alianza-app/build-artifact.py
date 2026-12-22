@@ -49,3 +49,8 @@ standalone = f'''<!doctype html>
 </html>'''
 (out / 'alianza-tareas-instalable.html').write_text(standalone)
 print('dist/alianza-tareas-instalable.html', len(standalone), 'bytes')
+
+# Documento completo para publicar en claude.ai (con <!DOCTYPE html>).
+hosted = standalone.replace('initial-scale=1, viewport-fit=cover', 'initial-scale=1')
+(out / 'index.html').write_text(hosted)
+print('dist/index.html', len(hosted), 'bytes')
