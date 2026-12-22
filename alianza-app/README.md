@@ -17,6 +17,16 @@ Barra lateral azul con: **Inicio · Tareas · Comité Constructora · Comité Al
 ## Reportes
 - Resumen por proyecto y descargas en Excel de todas las tareas y de los comités (Excel, PDF o texto).
 
+## Agentes como proyectos
+
+Cada agente funciona como un proyecto de Claude:
+
+- **Entrevista antes de actuar:** al darle una instrucción (directo, por Valeria o dictada), el agente te hace de 2 a 5 preguntas, una por una, con opciones sugeridas. Puedes omitir una o volver atrás.
+- **Plan y «Proceder»:** con tus respuestas te muestra su plan (qué entregará, pasos, supuestos y lo que no hará). Solo empieza cuando tocas **Proceder**; también puedes pedir un cambio al plan.
+- **Actividades:** al tocar un agente ves sus actividades: las que esperan tu respuesta, las que están en curso y las realizadas. Al abrir una ves la instrucción, tus respuestas, el plan y el resultado, y puedes pedir un ajuste.
+- **Proyecto:** cada agente tiene instrucciones editables (tono, formato, lo que nunca debe hacer) y documentos de conocimiento (plantillas y modelos, guardados como texto sin datos personales detectados).
+- Valeria reparte lo que le das y el agente que lo recibe te entrevista. Daniela pregunta a partir del documento y luego muestra su plan. Sofía solo lee correos: sus búsquedas y resúmenes quedan en su historial sin entrevista.
+
 ## Tareas
 
 - Los encabezados de la tabla (Descripción, Proyecto, Asignado a, Fecha límite, Estado) son filtros: tócalos para filtrar u ordenar; el filtro activo se ve en dorado y se quita con **Quitar filtros de columnas**.

@@ -982,6 +982,31 @@ tr:has(.chk.on) .c-desc b { text-decoration: line-through; color: var(--texto-2)
   .th-f small { flex-basis: auto; max-width: 120px; }
 }
 
+/* ------------------------------------------------ v11: agentes como proyectos (entrevista, plan, historial) */
+.ptab-n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #B3261E; color: #fff; font-size: 11px; font-weight: 700; }
+.act-list { display: flex; flex-direction: column; gap: 6px; }
+.act-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: #fff; border: 1px solid #E4E9F2; border-radius: 12px; padding: 10px 12px; font: inherit; cursor: pointer; color: var(--texto); }
+.act-row:hover { border-color: var(--dorado); box-shadow: 0 4px 12px rgba(20, 48, 94, .08); }
+.act-t { flex: 1; min-width: 0; } .act-t b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .act-t small { color: var(--texto-2); font-size: 12px; }
+.act-st { flex: none; display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.act-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 6px; } .act-head small { color: var(--texto-2); }
+.act-instr { background: #F6F8FC; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; } .act-instr small { color: var(--texto-2); font-size: 12px; } .act-instr p { margin: 2px 0 0; white-space: pre-wrap; }
+.act-wait { display: flex; align-items: center; gap: 10px; padding: 16px; border-radius: 12px; background: #EEF3FA; color: var(--azul); font-weight: 600; margin: 8px 0; }
+.iv-card { border: 1.5px solid #D6DFEC; border-radius: 16px; padding: 14px; background: #fff; box-shadow: 0 8px 22px rgba(20, 48, 94, .08); margin-bottom: 10px; }
+.iv-prog { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--texto-2); font-weight: 600; }
+.iv-dots { display: flex; gap: 5px; } .iv-dots i { width: 9px; height: 9px; border-radius: 50%; background: #D6DFEC; } .iv-dots i.ok { background: #2E9E62; } .iv-dots i.on { background: var(--dorado); transform: scale(1.25); }
+.iv-q { font-size: 17px; font-weight: 700; color: var(--azul); margin: 10px 0 4px; }
+.iv-opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.iv-opt { border: 1.5px solid #CBD6E8; background: #fff; border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 14px; cursor: pointer; color: var(--texto); }
+.iv-opt:hover { border-color: var(--dorado); } .iv-opt.on { background: var(--azul); border-color: var(--azul); color: #fff; }
+.iv-card textarea { width: 100%; margin-top: 6px; }
+.iv-nav { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; } .iv-nav .spacer { flex: 1; }
+.plan-card { border: 1.5px solid #E7D7AA; background: #FFFBF1; border-radius: 16px; padding: 12px 14px; margin: 8px 0 10px; }
+.plan-card h4 { margin: 0 0 6px; } .plan-card h5 { margin: 10px 0 4px; font-size: 13px; color: var(--texto-2); } .plan-card ol, .plan-card ul { margin: 4px 0; padding-left: 20px; } .plan-card ul.no li::marker { content: '✕  '; color: #B3261E; }
+.plan-act { margin: 10px 0; } .plan-act .spacer { flex: 1; }
+.act-qa { margin: 8px 0; } .act-qa summary { cursor: pointer; font-weight: 600; color: var(--azul); } .act-qa li { margin: 6px 0; } .act-qa li span { display: block; color: var(--texto-2); }
+.adj { display: block; margin-top: 12px; } .adj textarea { width: 100%; margin-top: 4px; }
+
 </style>
 
   <div class="nav-scrim" id="navScrim"></div>
@@ -1257,6 +1282,14 @@ tr:has(.chk.on) .c-desc b { text-decoration: line-through; color: var(--texto-2)
         office.pending = snap.docs.map(d => ({ ...d.data() })).filter(i => AGENTS[i.agent]).sort((a, b) => b.date - a.date);
         if (isOfficeView()) refreshOffice();
       }, dbFail);
+      db.collection('actividades').onSnapshot(snap => {
+        const remote = snap.docs.map(d => JSON.parse(JSON.stringify(d.data())));
+        const byId = new Map(acts.map(a => [a.id, a]));
+        remote.forEach(r => { const l = byId.get(r.id); if (!l || (r.updated || 0) > (l.updated || 0)) byId.set(r.id, l && l.loading ? { ...r, loading: l.loading } : r); });
+        acts = [...byId.values()].sort((a, b) => b.created - a.created).slice(0, 300); store.set('acts', acts.map(actLite));
+        if (isOfficeView()) { refreshOffice(); if (office.tab === 'actividades' && !$('#panel')?.contains(document.activeElement)) renderPanel(); }
+      }, dbFail);
+      db.doc('meta/agentes').onSnapshot(s => { if (s.exists) { const d = JSON.parse(JSON.stringify(s.data())); Object.keys(d).forEach(k => { if (AGENTS[k]) agentProj[k] = d[k]; }); store.set('agentProj', agentProj); } }, dbFail);
       db.collection('logos').onSnapshot(snap => {
         logos = snap.docs.map(d => ({ id: d.id, ...d.data() })).map(l => ({ ...l, dataUrl: l.url }));
         if (ui.view === 'ajustes') softRender();
@@ -2105,9 +2138,10 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
   }
 
   // ---------------------------------------------------------------- Panel del agente
-  function openAgent(k, force = false, tab = 'trabajo') {
+  function openAgent(k, force = false, tab) {
     office.open = !force && office.open === k ? null : k;
-    office.tab = tab;
+    const pend = pendingActs(k);
+    office.tab = tab || (pend.length ? 'actividades' : 'trabajo'); office.actId = !tab && pend.length ? pend[0].id : null;
     if (office.size === 'min') office.size = 'normal';
     renderOffice(); renderPanel();
     const p = $('#panel'); if (p && !p.hidden && innerWidth < 760) p.scrollTop = 0;
@@ -2120,14 +2154,13 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
     panel.hidden = false;
     panel.className = `agent-panel size-${office.size}`;
     panel.style.width = office.size === 'normal' && innerWidth > 760 ? office.width + 'px' : '';
-    const tabs = [['trabajo', 'Trabajo'], ['historial', 'Entregas'], ['perfil', 'Perfil']].map(([t, l]) => `<button class="ptab ${office.tab === t ? 'active' : ''}" data-tab="${t}">${l}</button>`).join('');
+    if (office.tab === 'perfil') office.tab = 'proyecto';
+    const np = pendingActs(k).length;
+    const tabs = [['trabajo', 'Trabajo'], ['actividades', `Actividades${np ? ` <span class="ptab-n">${np}</span>` : ''}`], ['proyecto', 'Proyecto'], ['historial', 'Entregas']].map(([t, l]) => `<button class="ptab ${office.tab === t ? 'active' : ''}" data-tab="${t}">${l}</button>`).join('');
     let body = '';
-    if (office.tab === 'perfil') {
-      body = `<p class="bio">${esc(a.bio)}</p><h4>Responsabilidades</h4><ul>${a.resp.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
-        <h4>Herramientas</h4><div class="tools">${a.tools.map(t => `<code>${esc(t)}</code>`).join('')}</div>
-        <h4>Autonomía</h4><p class="sub">Solo trabaja cuando le envías algo. No envía, publica ni modifica nada sin tu aprobación.</p>
-        ${k === 'peticiones' ? refsHtml() : ''}`;
-    } else if (office.tab === 'historial') {
+    if (office.tab === 'proyecto') body = projTabHtml(k);
+    else if (office.tab === 'actividades') body = actsTabHtml(k);
+    else if (office.tab === 'historial') {
       body = '<div id="histList"><div class="empty">Cargando…</div></div>';
     } else body = WORK[k].html();
     panel.innerHTML = `
@@ -2155,9 +2188,10 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
       rz.onpointerup = () => { rz.onpointermove = null; store.set('panel.width', office.width); };
     };
     bindMics(panel);
-    panel.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { office.tab = b.dataset.tab; renderPanel(); });
+    panel.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { office.tab = b.dataset.tab; office.actId = null; renderPanel(); });
     if (office.tab === 'trabajo') WORK[k].bind(panel);
-    if (office.tab === 'perfil' && k === 'peticiones') bindRefs(panel);
+    if (office.tab === 'actividades') bindActs(panel, k);
+    if (office.tab === 'proyecto') bindProj(panel, k);
     if (office.tab === 'historial') repo.all().then(list => {
       const mine = list.filter(i => i.agent === k).slice(0, 30), el = $('#histList', panel); if (!el) return;
       el.innerHTML = mine.length ? mine.map(i => `<button class="repo-row hist" data-item="${esc(i.id)}"><div><b>${esc(i.title)}</b><small>${esc(i.project || '')} · ${esc(new Date(i.date).toLocaleDateString('es-CO', { timeZone: TZ }))}</small></div><span class="chip ${i.status === 'aprobado' ? 'green' : 'gold'}">${i.status === 'aprobado' ? 'Aprobado' : 'Borrador'}</span></button>`).join('') : '<div class="empty">Aún no ha entregado nada.</div>';
@@ -2200,7 +2234,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
     office.status[k] = 'trabajando'; office.activity[k] = { verb, text, t: Date.now() };
     if (ui.view === 'bandeja') renderView();
     // Mientras un agente trabaja, su ventana se abre en grande.
-    if (focus && isOfficeView() && k !== 'coordinacion') { office.open = k; office.tab = 'trabajo'; office.size = 'max'; renderPanel(); }
+    if (focus && isOfficeView() && k !== 'coordinacion') { const ra = office.runAct && office.runAct[k]; office.open = k; office.tab = ra ? 'actividades' : 'trabajo'; if (ra) office.actId = ra; office.size = 'max'; renderPanel(); }
     refreshOffice();
     let out = null;
     try {
@@ -2239,6 +2273,241 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
       if (act === 'ok') { if (r.repoId) { await approveItem({ id: r.repoId, agent: k, title: r.title }); await loadPending(); refreshOffice(); } b.textContent = '✓ Aprobado'; b.disabled = true; }
       if (act === 'clear') { office.work[k].result = null; renderPanel(); }
     });
+  }
+
+  // ---------------------------------------------------------------- Agentes como proyectos (v11)
+  // Cada agente tiene instrucciones y conocimiento propios, entrevista antes de actuar, propone un plan
+  // y solo ejecuta cuando le das «Proceder». Todo queda en su historial de actividades.
+  const agentProj = store.get('agentProj', {});
+  function saveAgentProj() { store.set('agentProj', agentProj); if (HOST.db) HOST.db.doc('meta/agentes').set(JSON.parse(JSON.stringify(agentProj))).catch(dbFail); }
+  function projCtx(k) {
+    const P = agentProj[k] || {}; let s = '';
+    if ((P.instr || '').trim()) s += `\n\nINSTRUCCIONES DEL PROYECTO (las fijó ${firstName()}; síguelas siempre, sin saltarte las reglas anteriores sobre datos personales y sobre no inventar):\n${P.instr.trim()}`;
+    let budget = 20000;
+    const docs = (P.docs || []).map(d => { const t = (d.text || '').slice(0, Math.min(8000, budget)); budget -= t.length; return t ? `### ${d.name}\n${t}` : ''; }).filter(Boolean);
+    if (docs.length) s += `\n\nCONOCIMIENTO DEL PROYECTO (documentos de referencia que te dio ${firstName()}; úsalos como guía de forma y contenido, nunca copies datos personales):\n${docs.join('\n\n')}`;
+    return s;
+  }
+  const AGENT_ROLE = {
+    coordinacion: 'Eres Valeria, coordinadora del equipo de la Coordinación de Proyectos de Alianza Grupo Inmobiliario (administración de propiedad horizontal en Colombia).',
+    piezas: 'Eres Mateo, diseñador de piezas informativas (flyers para WhatsApp y cartelera) de Alianza Grupo Inmobiliario, administración de propiedad horizontal en Colombia. Usas siempre los colores y el diseño de Alianza y los logos originales.',
+    textos: 'Eres Tomás, corrector de textos de Alianza Grupo Inmobiliario (administración de propiedad horizontal en Colombia). Revisas redacción, coherencia, cohesión y ortografía conservando el sentido, los datos y las cifras.',
+    peticiones: 'Eres Daniela, asesora de la Coordinación de Proyectos de Alianza Grupo Inmobiliario para derechos de petición. Nunca usas nombres ni datos personales de propietarios y nunca inventas cifras, fechas ni decisiones.',
+    bandeja: 'Eres Sofía, de la Coordinación de Proyectos de Alianza Grupo Inmobiliario. Solo LEES correos: nunca envías, respondes, archivas ni modificas nada.'
+  };
+  const FALLBACK_Q = {
+    piezas: [{ pregunta: '¿Cuál es el dato clave que debe resaltar la pieza?', motivo: 'Para que sea lo primero que se lea en el celular.', opciones: ['La fecha y la hora', 'El lugar', 'Lo que deben hacer los residentes'] },
+      { pregunta: '¿Por dónde se va a compartir?', motivo: 'Cambia el tamaño del texto y el tono.', opciones: ['WhatsApp', 'Cartelera', 'Correo'] },
+      { pregunta: '¿Qué tono prefieres?', motivo: '', opciones: ['Informativo', 'Urgente', 'Cordial'] }],
+    textos: [{ pregunta: '¿Para quién es el texto?', motivo: 'Ajusta el nivel de formalidad.', opciones: ['Propietarios', 'Constructora', 'Jefatura', 'Proveedor'] },
+      { pregunta: '¿Qué quieres que ajuste?', motivo: 'Para no cambiar más de lo que pides.', opciones: ['Solo ortografía', 'Redacción y claridad', 'Más formal', 'Más corto'] },
+      { pregunta: '¿Por dónde se va a enviar?', motivo: '', opciones: ['WhatsApp', 'Correo', 'Carta impresa'] }],
+    bandeja: [{ pregunta: '¿Qué correo buscas: remitente, asunto o tema?', motivo: 'Para armar la búsqueda exacta.', opciones: [] },
+      { pregunta: '¿De qué fechas aproximadas?', motivo: '', opciones: ['Esta semana', 'Este mes', 'Cualquier fecha'] }],
+    peticiones: [], coordinacion: []
+  };
+  const FALLBACK_STEPS = {
+    piezas: ['Redactar un título corto y el texto clave', 'Componer la pieza con la plantilla y los logos de Alianza', 'Dejarla en Entregables para tu aprobación'],
+    textos: ['Revisar redacción, coherencia, cohesión y ortografía', 'Conservar datos, cifras y nombres', 'Entregarte solo el texto ajustado'],
+    peticiones: ['Responder de fondo cada punto, en orden', 'Marcar como [PENDIENTE] lo que no tenga soporte', 'Dejar el borrador en Entregables para tu revisión'],
+    bandeja: ['Buscar en Gmail en solo lectura', 'Mostrarte los correos encontrados'], coordinacion: []
+  };
+  const ACT_ST = {
+    preguntas: { label: 'Te pregunta', color: '#8A5A00', bg: '#FBEFD5' }, plan: { label: 'Plan por aprobar', color: '#6E5520', bg: '#F5EEDB' },
+    curso: { label: 'En curso', color: '#1A3867', bg: '#E3ECF8' }, hecha: { label: 'Realizada', color: '#1E6B42', bg: '#D9F0E3' },
+    error: { label: 'Con error', color: '#B3261E', bg: '#FBE9E7' }, cancelada: { label: 'Cancelada', color: '#5B6475', bg: '#ECEFF4' }
+  };
+  let acts = store.get('acts', []);
+  const actMem = new Map(); // adjuntos pesados (imágenes) solo en memoria
+  const actLite = a => { const { loading, ...x } = a; x.payload = { ...(a.payload || {}) }; delete x.payload.refImages; ['text', 'info', 'refText'].forEach(f => { if (typeof x.payload[f] === 'string') x.payload[f] = x.payload[f].slice(0, 40000); }); if (x.result) { x.result = { ...x.result }; delete x.result.img; if (x.result.text) x.result.text = x.result.text.slice(0, 30000); } return x; };
+  function saveAct(a) {
+    a.updated = Date.now(); acts = acts.slice(0, 300); store.set('acts', acts.map(actLite));
+    if (HOST.db && a) HOST.db.collection('actividades').doc(a.id).set(JSON.parse(JSON.stringify(actLite(a)))).catch(dbFail);
+  }
+  const actOf = id => acts.find(a => a.id === id);
+  const pendingActs = k => acts.filter(a => a.agent === k && (a.status === 'preguntas' || a.status === 'plan'));
+  function newAct(k, { instr, project = '', payload = {}, from = 'directo', taskId = null, status = 'preguntas' }) {
+    const a = { id: uid(), agent: k, created: Date.now(), updated: Date.now(), status, instr: (instr || '').trim(), project, payload, from, taskId, qa: [], qi: 0, plan: null, result: null, ajustes: [] };
+    if (payload.refImages) actMem.set(a.id, { refImages: payload.refImages });
+    acts.unshift(a); saveAct(a); return a;
+  }
+  // Registra algo que el agente ya hizo sin entrevista (Sofía lee, Valeria reparte).
+  function logAct(k, instr, resultText, project = '', from = 'directo') { const a = newAct(k, { instr, project, from, status: 'hecha' }); a.result = { type: 'text', text: resultText, title: instr.slice(0, 70) }; saveAct(a); return a; }
+  function showAct(a) { office.open = a.agent; office.tab = 'actividades'; office.actId = a.id; if (office.size === 'min') office.size = 'normal'; renderPanel(); refreshOffice(); }
+  function rerenderAct(a) { if (office.open === a.agent && office.tab === 'actividades') renderPanel(); refreshOffice(); }
+  const actMaterial = a => { const p = a.payload || {}; return [p.titulo && 'Título sugerido: ' + p.titulo, p.info && p.info !== a.instr && 'Información: ' + p.info, p.text && 'TEXTO A TRABAJAR:\n' + p.text.slice(0, 12000), p.refText && 'Referencia:\n' + p.refText.slice(0, 4000), p.notes && 'Indicaciones: ' + p.notes].filter(Boolean).join('\n\n'); };
+
+  async function startActivity(k, opts) {
+    const a = newAct(k, opts);
+    logEvent(k, `Recibí: «${a.instr.slice(0, 60)}». Antes de empezar te haré unas preguntas`, true, 'vos');
+    a.loading = 'preguntas'; showAct(a);
+    await askQuestions(a);
+    return a;
+  }
+  async function askQuestions(a) {
+    const k = a.agent; a.loading = 'preguntas'; rerenderAct(a);
+    let j = null;
+    if (hasClaude()) {
+      const raw = await work(k, { verb: 'PREPARA', text: 'sus preguntas', title: 'Preguntas', saveAs: null, focus: false, fn: () => askClaude(`${AGENT_ROLE[k]}${projCtx(k)}
+
+TAREA AHORA: ${firstName()} te dio una instrucción. ANTES de hacer nada, entrevístalo para no suponer ni inventar. Identifica solo lo que falta o es ambiguo (alcance, datos, fechas, cifras, destinatario, canal, tono, formato, extensión, lo que NO debes hacer). Haz entre 2 y 5 preguntas concretas, de la más importante a la menos importante. Si una pregunta tiene respuestas típicas, sugiere hasta 4 opciones cortas. No preguntes lo que ya está claro en la instrucción o en el material.
+Responde SOLO JSON: {"entendido":"una frase con lo que entendiste","preguntas":[{"pregunta":"...","motivo":"por qué la necesito","opciones":["..."]}]}`, `INSTRUCCIÓN: ${a.instr}\nPROYECTO: ${a.project || 'sin definir'}\n\n${actMaterial(a)}`) });
+      try { j = parseJson(raw || ''); } catch { j = null; }
+    }
+    const qs = (j && Array.isArray(j.preguntas) && j.preguntas.length ? j.preguntas : FALLBACK_Q[k] || []).slice(0, 6);
+    a.entendido = (j && j.entendido) || '';
+    a.qa = qs.map(q => ({ q: String(q.pregunta || q.q || ''), why: String(q.motivo || ''), opts: (q.opciones || []).map(String).slice(0, 4), a: '' })).filter(x => x.q);
+    a.qi = 0; delete a.loading;
+    if (!a.qa.length) return makePlan(a);
+    saveAct(a); rerenderAct(a);
+  }
+  async function makePlan(a, ajuste = '') {
+    const k = a.agent; a.status = 'plan'; a.loading = 'plan'; saveAct(a); rerenderAct(a);
+    const qa = a.qa.map(x => `P: ${x.q}\nR: ${x.a.trim() || '(sin respuesta)'}`).join('\n');
+    let j = null;
+    if (hasClaude()) {
+      const raw = await work(k, { verb: 'PLANEA', text: a.instr.slice(0, 40), title: 'Plan', saveAs: null, focus: false, fn: () => askClaude(`${AGENT_ROLE[k]}${projCtx(k)}
+
+TAREA AHORA: con la instrucción y las respuestas de ${firstName()}, arma tu plan ANTES de ejecutar. No inventes: lo que no se respondió queda como supuesto o como [PENDIENTE]. No agregues nada que no te pidieron.
+Responde SOLO JSON: {"entendido":"qué vas a entregar, en una frase","pasos":["paso concreto"],"supuestos":["lo que asumirás"],"no_hare":["lo que NO harás porque no te lo pidieron"]}`, `INSTRUCCIÓN: ${a.instr}\nPROYECTO: ${a.project || 'sin definir'}\n\nRESPUESTAS:\n${qa || 'Sin preguntas.'}${a.ajustes.length ? '\n\nAJUSTES QUE PIDIÓ:\n- ' + a.ajustes.join('\n- ') : ''}${a.result?.text ? '\n\nRESULTADO ANTERIOR (para ajustar):\n' + a.result.text.slice(0, 6000) : ''}\n\n${actMaterial(a)}`) });
+      try { j = parseJson(raw || ''); } catch { j = null; }
+    }
+    const unanswered = a.qa.filter(x => !x.a.trim()).map(x => 'Sin respuesta: ' + x.q);
+    a.plan = j && Array.isArray(j.pasos) && j.pasos.length ? { entendido: j.entendido || a.instr, pasos: j.pasos.map(String), supuestos: (j.supuestos || []).map(String), no_hare: (j.no_hare || []).map(String) }
+      : { entendido: a.entendido || a.instr, pasos: [...(a.ajustes.length ? ['Aplicar el ajuste: ' + a.ajustes[a.ajustes.length - 1]] : []), ...(FALLBACK_STEPS[k] || [])], supuestos: unanswered, no_hare: ['No envío, publico ni modifico nada sin tu aprobación'] };
+    delete a.loading; saveAct(a); rerenderAct(a);
+  }
+  const briefOf = a => `ENCARGO CONFIRMADO CON ${firstName().toUpperCase()} (síguelo al pie de la letra; no agregues nada que no esté aquí):
+Instrucción: ${a.instr}
+${a.qa.length ? 'Respuestas a tus preguntas:\n' + a.qa.map(x => `- ${x.q} → ${x.a.trim() || '[sin respuesta: no lo supongas, márcalo como PENDIENTE si hace falta]'}`).join('\n') : ''}
+${a.plan ? 'Plan aprobado:\n' + a.plan.pasos.map((p, i) => `${i + 1}. ${p}`).join('\n') + (a.plan.supuestos.length ? '\nSupuestos aceptados: ' + a.plan.supuestos.join('; ') : '') + (a.plan.no_hare.length ? '\nNO hagas: ' + a.plan.no_hare.join('; ') : '') : ''}${a.ajustes.length ? '\nAjustes pedidos: ' + a.ajustes.join('; ') : ''}`;
+  const EXEC = {
+    async piezas(a, brief) {
+      const w = office.work.piezas, p = a.payload || {};
+      Object.assign(w, { project: a.project || w.project || projects[0], info: p.info || a.instr, titulo: p.titulo || '', asIs: !!p.asIs, refText: p.refText || '', refImages: actMem.get(a.id)?.refImages || [], brief, taskId: a.taskId });
+      if (p.useAI !== undefined) w.useAI = p.useAI; if (p.escena !== undefined) w.escena = p.escena;
+      w.result = null; await runPieza(); w.brief = '';
+      return w.result;
+    },
+    async textos(a, brief) {
+      const w = office.work.textos, p = a.payload || {};
+      Object.assign(w, { text: p.text || a.instr, notes: [p.notes, brief].filter(Boolean).join('\n\n'), taskId: a.taskId, result: null });
+      await runTextos(); const r = w.result; w.notes = p.notes || ''; return r;
+    },
+    async peticiones() { const p = office.work.peticiones; p.result = null; await runPetDraft(); return p.result; },
+    async bandeja(a) {
+      const q = [a.instr, ...a.qa.map(x => x.a)].filter(Boolean).join(' · ');
+      await findEmail(q, false); const f = office.work.bandeja.found || [];
+      return { type: 'text', title: 'Correos encontrados', content: f.length ? f.map(r => `• ${r.subject} — ${r.from} · ${r.date}`).join('\n') : 'No encontré correos con esa descripción.' };
+    }
+  };
+  async function proceedAct(a) {
+    const k = a.agent;
+    if (office.status[k]) return toast(`${AGENTS[k].name} está terminando otra cosa; intenta en un momento.`);
+    a.status = 'curso'; saveAct(a); rerenderAct(a);
+    logEvent(k, `Plan aprobado: empiezo «${a.instr.slice(0, 50)}»`, true, 'vos');
+    let r = null;
+    office.runAct = { ...(office.runAct || {}), [k]: a.id };
+    try { r = await EXEC[k](a, briefOf(a)); } catch (e) { toast('⚠️ ' + (e?.message || e)); }
+    delete office.runAct[k];
+    if (r) { a.status = 'hecha'; a.result = { type: r.type, title: r.title, repoId: r.repoId || null, text: r.type === 'text' ? r.content : '' }; if (r.type === 'image') actMem.set(a.id, { ...(actMem.get(a.id) || {}), img: r.content }); }
+    else a.status = 'error';
+    saveAct(a); office.tab = 'actividades'; office.actId = a.id; rerenderAct(a);
+  }
+
+  // ---- Vista de actividades (lista e historial) dentro del panel del agente
+  const fromTxt = { directo: 'Directo', valeria: 'Vía Valeria', voz: 'Dictado', tarea: 'Desde una tarea' };
+  function actsListHtml(k) {
+    const mine = acts.filter(a => a.agent === k);
+    if (!mine.length) return `<div class="empty">Aún no hay actividades. Dale una instrucción en <b>Trabajo</b>${k !== 'coordinacion' ? ' o díctasela a Valeria' : ''}.</div>`;
+    const row = a => `<button class="act-row" data-act="${esc(a.id)}"><span class="act-st" style="background:${ACT_ST[a.status].bg};color:${ACT_ST[a.status].color}">${ACT_ST[a.status].label}</span><span class="act-t"><b>${esc(a.instr.slice(0, 90) || 'Actividad')}</b><small>${esc([a.project, fromTxt[a.from] || '', ago(a.updated)].filter(Boolean).join(' · '))}</small></span><span aria-hidden="true">›</span></button>`;
+    const g = (t, list) => list.length ? `<h4>${t} <span class="sub">(${list.length})</span></h4><div class="act-list">${list.map(row).join('')}</div>` : '';
+    return g('Esperan tu respuesta', mine.filter(a => a.status === 'preguntas' || a.status === 'plan')) + g('En curso', mine.filter(a => a.status === 'curso')) + g('Realizadas', mine.filter(a => ['hecha', 'error', 'cancelada'].includes(a.status)).slice(0, 40));
+  }
+  function actDetailHtml(a) {
+    const k = a.agent, st = ACT_ST[a.status];
+    const head = `<button class="link-btn" data-actback>← Todas las actividades</button>
+      <div class="act-head"><span class="act-st" style="background:${st.bg};color:${st.color}">${st.label}</span><small>${esc([a.project, fromTxt[a.from], new Date(a.created).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: TZ })].filter(Boolean).join(' · '))}</small></div>
+      <div class="act-instr"><small>Tu instrucción</small><p>${esc(a.instr)}</p></div>`;
+    if (a.loading) return head + `<div class="act-wait"><i class="typing"><b></b><b></b><b></b></i> ${a.loading === 'plan' ? `${esc(AGENTS[k].name)} está armando el plan…` : `${esc(AGENTS[k].name)} está leyendo tu instrucción y preparando sus preguntas…`}</div>`;
+    const qaList = a.qa.length ? `<details class="act-qa" ${a.status === 'plan' ? '' : 'open'}><summary>Preguntas y respuestas (${a.qa.length})</summary><ol>${a.qa.map(x => `<li><b>${esc(x.q)}</b><span>${esc(x.a.trim() || 'Sin respuesta')}</span></li>`).join('')}</ol></details>` : '';
+    if (a.status === 'preguntas' && a.native) return head + `<div class="notice">Daniela ya leyó el documento y te dejó sus preguntas en <b>Trabajo</b>. Cuando las respondas te muestra el plan aquí.</div><button class="btn btn-primary" data-acttab="trabajo">Ir a las preguntas</button>`;
+    if (a.status === 'preguntas' && !a.qa.length) return head + `<div class="notice">Esta actividad quedó sin preguntas. Puedes ver el plan directamente.</div><button class="btn btn-primary" data-actplan>Ver el plan</button>`;
+    if (a.status === 'preguntas') {
+      const i = Math.min(a.qi, a.qa.length - 1), q = a.qa[i], last = i === a.qa.length - 1;
+      return head + `${a.entendido ? `<p class="sub">Entendí: ${esc(a.entendido)}</p>` : ''}
+        <div class="iv-card"><div class="iv-prog"><span>Pregunta ${i + 1} de ${a.qa.length}</span><span class="iv-dots">${a.qa.map((x, j) => `<i class="${j === i ? 'on' : x.a.trim() ? 'ok' : ''}"></i>`).join('')}</span></div>
+          <p class="iv-q">${esc(q.q)}</p>${q.why ? `<small class="q-why">${esc(q.why)}</small>` : ''}
+          ${q.opts.length ? `<div class="iv-opts">${q.opts.map((o, j) => `<button type="button" class="iv-opt ${q.a.trim() === o ? 'on' : ''}" data-opt="${j}">${esc(o)}</button>`).join('')}</div>` : ''}
+          <textarea name="ivAns" rows="3" placeholder="${q.opts.length ? 'Elige una opción o escribe tu respuesta…' : 'Escribe o dicta tu respuesta…'}">${esc(q.a)}</textarea>${micBtn('ivAns')}
+          <div class="iv-nav"><button type="button" class="btn btn-ghost btn-sm" data-iv="prev" ${i ? '' : 'disabled'}>← Anterior</button><span class="spacer"></span><button type="button" class="btn btn-ghost btn-sm" data-iv="skip">${last ? 'Omitir y ver plan' : 'Omitir'}</button><button type="button" class="btn btn-primary btn-sm" data-iv="next">${last ? 'Ver el plan →' : 'Siguiente →'}</button></div></div>
+        <button type="button" class="link-btn danger" data-actcancel>Cancelar esta actividad</button>`;
+    }
+    const P = a.plan;
+    const planHtml = P ? `<div class="plan-card"><h4>📋 Plan de ${esc(AGENTS[k].name)}</h4><p><b>${esc(P.entendido)}</b></p><ol>${P.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>
+      ${P.supuestos.length ? `<h5>Supuestos</h5><ul>${P.supuestos.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}${P.no_hare.length ? `<h5>No haré</h5><ul class="no">${P.no_hare.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</div>` : '';
+    if (a.status === 'plan') return head + planHtml + qaList + `
+      <div class="toolbar plan-act"><button class="btn btn-gold" data-actgo>✓ Proceder</button>${a.qa.length && !a.native ? '<button class="btn btn-ghost btn-sm" data-actq>← Volver a las preguntas</button>' : ''}<span class="spacer"></span><button type="button" class="link-btn danger" data-actcancel>Cancelar</button></div>
+      <label class="adj">¿Algo no está bien? Pide un cambio al plan<textarea name="actAdj" rows="2" placeholder="Ej.: no menciones la multa; agrega que el horario es de 8 a 12"></textarea></label><button class="btn btn-ghost btn-sm" data-actadj>Ajustar el plan</button>`;
+    if (a.status === 'curso') return head + `<div class="act-wait"><i class="typing"><b></b><b></b><b></b></i> ${esc(AGENTS[k].name)} está trabajando según el plan aprobado…</div>` + planHtml;
+    const img = actMem.get(a.id)?.img;
+    const res = a.result ? `<h4>Resultado</h4>${a.result.type === 'image' ? (img ? `<img class="result-img" src="${img}" alt="Pieza informativa">` : '<p class="sub">Pieza guardada en Entregables.</p>') : `<div class="output">${esc(a.result.text || '')}</div>`}
+      <div class="toolbar" style="margin-top:8px">${a.result.type === 'text' && a.result.text ? '<button class="btn btn-gold btn-sm" data-actcopy>Copiar</button>' : ''}${a.result.repoId ? '<button class="btn btn-ghost btn-sm" data-actrepo>Abrir en Entregables</button>' : ''}</div>` : '';
+    const adj = a.status !== 'cancelada' && EXEC[k] ? `<label class="adj">Retomar: pide un ajuste<textarea name="actAdj" rows="2" placeholder="Ej.: hazlo más corto; cambia el título"></textarea></label><button class="btn btn-ghost btn-sm" data-actadj>${a.status === 'error' ? 'Reintentar con este cambio' : 'Pedir ajuste'}</button>${a.status === 'error' ? ' <button class="btn btn-primary btn-sm" data-actgo>Reintentar</button>' : ''}` : '';
+    return head + res + (a.status === 'error' ? '<div class="notice warn">No pude terminar. Revisa el aviso y reintenta.</div>' : '') + planHtml + qaList + adj;
+  }
+  function actsTabHtml(k) { const a = office.actId && actOf(office.actId); return a && a.agent === k ? actDetailHtml(a) : actsListHtml(k); }
+  function bindActs(panel, k) {
+    panel.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { office.actId = b.dataset.act; renderPanel(); });
+    const a = office.actId && actOf(office.actId); if (!a || a.agent !== k) return;
+    const q = $('[data-actback]', panel); if (q) q.onclick = () => { office.actId = null; renderPanel(); };
+    const tb = $('[data-acttab]', panel); if (tb) tb.onclick = () => { office.tab = tb.dataset.acttab; renderPanel(); };
+    const cancel = $('[data-actcancel]', panel); if (cancel) cancel.onclick = () => confirmClick(cancel, '¿Seguro? Toca otra vez', () => { a.status = 'cancelada'; saveAct(a); renderPanel(); refreshOffice(); });
+    const ta = $('[name="ivAns"]', panel);
+    if (ta) {
+      const cur = a.qa[Math.min(a.qi, a.qa.length - 1)];
+      ta.oninput = () => { cur.a = ta.value; };
+      panel.querySelectorAll('[data-opt]').forEach(o => o.onclick = () => { cur.a = cur.opts[+o.dataset.opt]; ta.value = cur.a; panel.querySelectorAll('[data-opt]').forEach(x => x.classList.toggle('on', x === o)); });
+      ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) panel.querySelector('[data-iv="next"]').click(); };
+      panel.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => {
+        cur.a = ta.value; const d = b.dataset.iv;
+        if (d === 'skip') cur.a = '';
+        if (d === 'prev') a.qi = Math.max(0, a.qi - 1);
+        else if (a.qi >= a.qa.length - 1) { saveAct(a); return makePlan(a); }
+        else a.qi++;
+        saveAct(a); renderPanel(); setTimeout(() => $('#panel [name="ivAns"]')?.focus(), 30);
+      });
+    }
+    const vp = $('[data-actplan]', panel); if (vp) vp.onclick = () => makePlan(a);
+    const go = $('[data-actgo]', panel); if (go) go.onclick = () => proceedAct(a);
+    const back = $('[data-actq]', panel); if (back) back.onclick = () => { a.status = 'preguntas'; a.qi = 0; saveAct(a); renderPanel(); refreshOffice(); };
+    const adj = $('[data-actadj]', panel); if (adj) adj.onclick = () => { const t = $('[name="actAdj"]', panel).value.trim(); if (!t) return toast('Escribe qué quieres cambiar.'); a.ajustes.push(t); saveAct(a); makePlan(a); };
+    const cp = $('[data-actcopy]', panel); if (cp) cp.onclick = () => navigator.clipboard.writeText(a.result.text).then(() => toast('Copiado.'), () => toast('Selecciona el texto y cópialo.'));
+    const rp = $('[data-actrepo]', panel); if (rp) rp.onclick = async () => { const list = await repo.all().catch(() => []); const it = list.find(i => i.id === a.result.repoId); if (it) openRepoItem(it, () => { loadPending().then(refreshOffice); }); else toast('No encontré el entregable.'); };
+  }
+
+  // ---- Pestaña Proyecto: instrucciones y conocimiento de cada agente
+  function projTabHtml(k) {
+    const a = AGENTS[k], P = agentProj[k] || {};
+    return `<p class="bio">${esc(a.bio)}</p>
+      <h4>Instrucciones del proyecto</h4><p class="sub" style="margin-top:0">Reglas que ${esc(a.name)} sigue en todas sus actividades: tono, formato, lo que nunca debe hacer.</p>
+      <textarea name="pInstr" rows="6" placeholder="Ej.: Siempre firma «Administración». Nunca menciones multas. Usa frases cortas para WhatsApp.">${esc(P.instr || '')}</textarea>
+      <button class="btn btn-primary btn-sm" data-psave style="margin-top:6px">Guardar instrucciones</button>
+      <h4>Conocimiento</h4><p class="sub" style="margin-top:0">Plantillas, modelos o documentos de referencia que ${esc(a.name)} consulta siempre. Se guardan como texto y se les quitan correos, teléfonos, cédulas y nombres detectados.</p>
+      ${(P.docs || []).length ? `<ul class="file-list">${P.docs.map((d, i) => `<li>📄 ${esc(d.name)} · ${(d.text || '').length.toLocaleString('es-CO')} caracteres<button type="button" class="link-btn" data-pdel="${i}">quitar</button></li>`).join('')}</ul>` : '<p class="sub">Aún no hay documentos.</p>'}
+      <input type="file" name="pDoc" multiple accept=".pdf,.docx,.txt,.md,.csv,.xlsx,.xls">
+      ${k === 'peticiones' ? refsHtml() : ''}
+      <h4>Reglas fijas</h4><ul>${a.resp.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+      <p class="sub">Antes de cada actividad te entrevista y te muestra su plan; solo empieza cuando le das <b>Proceder</b>. No envía, publica ni modifica nada sin tu aprobación.</p>
+      <h4>Herramientas</h4><div class="tools">${a.tools.map(t => `<code>${esc(t)}</code>`).join('')}</div>`;
+  }
+  function bindProj(panel, k) {
+    const P = agentProj[k] = agentProj[k] || { instr: '', docs: [] }; P.docs = P.docs || [];
+    $('[data-psave]', panel).onclick = () => { P.instr = $('[name="pInstr"]', panel).value; saveAgentProj(); toast(`Instrucciones de ${AGENTS[k].name} guardadas.`); };
+    const inp = $('[name="pDoc"]', panel);
+    inp.onchange = async () => { P.instr = $('[name="pInstr"]', panel).value; const r = await readFiles(inp); r.filter(x => x.text).forEach(x => P.docs.push({ id: uid(), name: x.name, text: anonymize(x.text).text.slice(0, 20000) })); if (r.some(x => x.image)) toast('Las imágenes no se guardan como conocimiento: sube PDF, Word o texto.'); P.docs = P.docs.slice(-8); saveAgentProj(); renderPanel(); };
+    panel.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => { P.docs.splice(+b.dataset.pdel, 1); saveAgentProj(); renderPanel(); });
+    if (k === 'peticiones') bindRefs(panel);
   }
 
   // ---------------------------------------------------------------- Espacios de trabajo
@@ -2299,7 +2568,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
     if (!dest) {
       if (hasClaude()) {
         try {
-          const r = await work('coordinacion', { verb: 'LEE', text: 'tu encargo', title: 'Repartir encargo', saveAs: null, fn: () => askClaude(`Eres Valeria, coordinadora del equipo de Alianza Grupo Inmobiliario (administración de propiedad horizontal). Decide qué agente atiende el encargo: "piezas" (Mateo: piezas informativas/flyers), "textos" (Tomás: revisar redacción, coherencia, cohesión y ortografía de un texto), "peticiones" (Daniela: responder o revisar derechos de petición, tutelas o PQR). Proyectos válidos: ${projects.join(', ')}. Responde SOLO JSON: {"agente":"piezas|textos|peticiones","proyecto":"uno de la lista o General / AGI","motivo":"una frase para explicarle el encargo al agente"}`, text + (files.length ? `\n\nAdjuntos: ${files.map(f => f.name).join(', ')}` : '')) });
+          const r = await work('coordinacion', { verb: 'LEE', text: 'tu encargo', title: 'Repartir encargo', saveAs: null, fn: () => askClaude(projCtx('coordinacion').trimStart() + (projCtx('coordinacion') ? '\n\n' : '') + `Eres Valeria, coordinadora del equipo de Alianza Grupo Inmobiliario (administración de propiedad horizontal). Decide qué agente atiende el encargo: "piezas" (Mateo: piezas informativas/flyers), "textos" (Tomás: revisar redacción, coherencia, cohesión y ortografía de un texto), "peticiones" (Daniela: responder o revisar derechos de petición, tutelas o PQR). Proyectos válidos: ${projects.join(', ')}. Responde SOLO JSON: {"agente":"piezas|textos|peticiones","proyecto":"uno de la lista o General / AGI","motivo":"una frase para explicarle el encargo al agente"}`, text + (files.length ? `\n\nAdjuntos: ${files.map(f => f.name).join(', ')}` : '')) });
           const j = parseJson(r || '{}'); dest = AGENTS[j.agente] ? j.agente : ''; why = j.motivo || ''; if (!project && projects.includes(j.proyecto)) project = j.proyecto;
         } catch { }
       }
@@ -2311,15 +2580,18 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
     setBanner(`Entra: ${text.slice(0, 50)}${text.length > 50 ? '…' : ''} → ${AGENTS[dest].name}`);
     flyBetween('entrada', 'coordinacion'); setTimeout(() => flyBetween('coordinacion', dest), 700);
     const texts = files.filter(f => f.text), images = files.filter(f => f.image);
+    const from = w.from || 'valeria';
+    logAct('coordinacion', text, `Se lo pasé a ${AGENTS[dest].name}${why ? ': ' + why : ''}. ${AGENTS[dest].name} te hará sus preguntas antes de empezar.`, project, from);
     if (dest === 'piezas') {
-      Object.assign(office.work.piezas, { project, info: text, refText: texts.map(f => f.text).join('\n\n').slice(0, 6000), refImages: images, taskId: w.taskId || null });
-      office.work.coordinacion = {}; openAgent('piezas', true); runPieza();
+      office.work.coordinacion = {};
+      startActivity('piezas', { instr: text, project, from, taskId: w.taskId || null, payload: { info: text, refText: texts.map(f => f.text).join('\n\n').slice(0, 6000), refImages: images } });
     } else if (dest === 'textos') {
-      Object.assign(office.work.textos, { text: [text, ...texts.map(f => f.text)].filter(Boolean).join('\n\n'), notes: '', taskId: w.taskId || null });
-      office.work.coordinacion = {}; openAgent('textos', true); runTextos();
+      office.work.coordinacion = {};
+      const body = texts.map(f => f.text).join('\n\n');
+      startActivity('textos', { instr: text, project, from, taskId: w.taskId || null, payload: { text: body || text, notes: body ? text : '' } });
     } else {
       const p = office.work.peticiones;
-      Object.assign(p, { step: 1, analysis: null, answers: {}, result: null, taskId: w.taskId || null });
+      Object.assign(p, { step: 1, analysis: null, answers: {}, result: null, taskId: w.taskId || null, actId: null, from });
       p.form = { ...p.form, project, contexto: text, modo: /revis|borrador|delegad/.test(norm(text)) ? 'revision' : 'responder' };
       p.docs = texts.map(f => ({ name: f.name, kind: /peticion|derecho|solicitud/.test(norm(f.name)) || !p.docs.length ? 'peticion' : 'soporte', text: anonymize(f.text, p.form.ocultar || '').text }));
       savePet(); office.work.coordinacion = {}; openAgent('peticiones', true);
@@ -2360,7 +2632,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
       f.refImg.onchange = async () => { keep(); w.refImages = [...(w.refImages || []), ...(await readFiles(f.refImg)).filter(x => x.image)]; renderPanel(); };
       panel.querySelectorAll('[data-rmimg]').forEach(b => b.onclick = () => { keep(); w.refImages.splice(Number(b.dataset.rmimg), 1); renderPanel(); });
       f.logoFile.onchange = () => { const file = f.logoFile.files[0]; if (!file) return; keep(); const rd = new FileReader(); rd.onload = async () => { await addLogo({ name: file.name, project: w.project || projects[0], dataUrl: rd.result }); renderPanel(); }; rd.readAsDataURL(file); };
-      f.onsubmit = e => { e.preventDefault(); keep(); if (!w.info.trim() && !w.titulo.trim()) return toast('Escribe la información de la pieza.'); runPieza(); };
+      f.onsubmit = e => { e.preventDefault(); keep(); if (!w.info.trim() && !w.titulo.trim()) return toast('Escribe la información de la pieza.'); startActivity('piezas', { instr: w.info || w.titulo, project: w.project, taskId: w.taskId, payload: { info: w.info, titulo: w.titulo, asIs: w.asIs, useAI: w.useAI, escena: w.escena, refText: w.refText, refImages: w.refImages } }); };
       bindResult('piezas', panel, w.result, `pieza-${(w.project || 'alianza').replace(/\W+/g, '-').toLowerCase()}`);
     }
   };
@@ -2371,7 +2643,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
       let titulo = w.titulo, texto = w.info;
       if (!w.asIs && hasClaude()) {
         office.activity.piezas = { verb: 'ESCRIBE', text: 'el texto de la pieza', t: Date.now() }; refreshOffice();
-        const raw = await askClaude(PIEZA_SYSTEM, `Proyecto: ${w.project}\nInformación: ${w.info}\n${w.titulo ? 'Título sugerido: ' + w.titulo + '\n' : ''}${w.refText ? 'Texto de referencia:\n' + w.refText + '\n' : ''}${(w.refImages || []).length ? 'Se adjunta imagen de referencia.' : ''}`, (w.refImages || []).map(x => x.image));
+        const raw = await askClaude(PIEZA_SYSTEM + projCtx('piezas'), `${w.brief ? w.brief + '\n\n' : ''}Proyecto: ${w.project}\nInformación: ${w.info}\n${w.titulo ? 'Título sugerido: ' + w.titulo + '\n' : ''}${w.refText ? 'Texto de referencia:\n' + w.refText + '\n' : ''}${(w.refImages || []).length ? 'Se adjunta imagen de referencia.' : ''}`, (w.refImages || []).map(x => x.image));
         const j = parseJson(raw); titulo = j.titulo || titulo; texto = j.texto || texto;
         office.activity.piezas = { verb: 'DISEÑA', text: titulo, t: Date.now() }; refreshOffice();
       }
@@ -2397,7 +2669,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
       const w = office.work.textos, f = $('#wForm', panel);
       const keep = () => { w.text = f.text.value; w.notes = f.notes.value; };
       f.doc.onchange = async () => { keep(); const r = await readFiles(f.doc); w.text = [w.text, ...r.filter(x => x.text).map(x => x.text)].filter(Boolean).join('\n\n'); renderPanel(); };
-      f.onsubmit = e => { e.preventDefault(); keep(); if (!w.text.trim()) return toast('Pega el texto que quieres revisar.'); runTextos(); };
+      f.onsubmit = e => { e.preventDefault(); keep(); if (!w.text.trim()) return toast('Pega el texto que quieres revisar.'); startActivity('textos', { instr: w.notes.trim() ? `Revisar el texto: ${w.notes.trim()}` : `Revisar redacción, coherencia, cohesión y ortografía de: «${w.text.trim().split('\n')[0].slice(0, 70)}»`, project: matchProject(w.text), taskId: w.taskId, payload: { text: w.text, notes: w.notes } }); };
       bindResult('textos', panel, w.result, 'texto-ajustado');
     }
   };
@@ -2405,7 +2677,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
     const w = office.work.textos;
     if (!hasClaude()) return toast('Claude aún no está disponible.');
     const title = `Texto ajustado · ${w.text.trim().split('\n')[0].slice(0, 50)}`;
-    const out = await work('textos', { verb: 'REVISA', text: w.text.trim().slice(0, 60), project: matchProject(w.text), title, taskId: w.taskId, fn: () => askClaude(TEXTOS_SYSTEM, (w.notes ? `Indicaciones: ${w.notes}\n\n` : '') + 'TEXTO:\n' + w.text.slice(0, 60000)) });
+    const out = await work('textos', { verb: 'REVISA', text: w.text.trim().slice(0, 60), project: matchProject(w.text), title, taskId: w.taskId, fn: () => askClaude(TEXTOS_SYSTEM + projCtx('textos'), (w.notes ? `Indicaciones: ${w.notes}\n\n` : '') + 'TEXTO:\n' + w.text.slice(0, 60000)) });
     if (out) { w.result = { type: 'text', content: out.trim(), title, repoId: office.lastRepo?.textos }; w.taskId = null; renderPanel(); }
   }
 
@@ -2475,7 +2747,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
         addFiles(f.fExtra, 'adicional', keepAnswers);
         panel.querySelectorAll('[data-rmdoc]').forEach(b => b.onclick = () => { keepAnswers(); p.docs.splice(Number(b.dataset.rmdoc), 1); savePet(); renderPanel(); });
         const ra = $('#petReanalyze', panel); if (ra) ra.onclick = () => { keepAnswers(); runPetAnalysis(true); };
-        f.onsubmit = e => { e.preventDefault(); keepAnswers(); runPetDraft(); }; return;
+        f.onsubmit = e => { e.preventDefault(); keepAnswers(); petPlan(); }; return;
       }
       f.radicadoTxt.onchange = () => { const d = parsePastDate(f.radicadoTxt.value); if (d) { f.radicado.value = d; keep(); renderPanel(); } else if (f.radicadoTxt.value.trim()) toast('No entendí la fecha. Prueba con 6/11/2026 o «6 de noviembre».'); };
       f.radicado.onchange = () => { f.radicadoTxt.value = ''; keep(); renderPanel(); };
@@ -2501,7 +2773,7 @@ Responde SOLO JSON: {"titulo":"máximo 7 palabras","texto":"de 2 a 6 líneas cor
     const p = office.work.peticiones, m = petMaterial();
     const prev = again && p.analysis ? (p.analysis.preguntas || []).map((q, i) => `P: ${q.pregunta}\nR: ${(p.answers['q' + i] || '').trim() || '(sin responder)'}`).join('\n') + ((p.answers.voz || '').trim() ? `\nRespuesta libre (dictada): ${p.answers.voz}` : '') : '';
     if (!hasClaude()) return toast('Claude aún no está disponible.');
-    const out = await work('peticiones', { verb: 'ANALIZA', text: 'la petición y los soportes', project: p.form.project, title: 'Análisis de petición', saveAs: null, fn: () => askClaude(PET_ROLE + `
+    const out = await work('peticiones', { verb: 'ANALIZA', text: 'la petición y los soportes', project: p.form.project, title: 'Análisis de petición', saveAs: null, fn: () => askClaude(PET_ROLE + projCtx('peticiones') + `
 TAREA AHORA: analiza el material y, ANTES de redactar, prepara tus preguntas para la coordinadora. ${p.form.modo === 'revision' ? 'Vas a revisar el borrador de un delegado frente a la petición.' : 'Vas a responder la petición.'}
 Pregunta solo lo necesario para responder de fondo cada punto sin inventar (cifras, fechas, decisiones, soportes, postura de la Administración). Máximo 8 preguntas, concretas.
 Responde SOLO JSON: {"tipo":"Derecho de petición|Tutela|PQR|Queja|Requerimiento","plazoDias":10|15|30|null,"resumen":"2 o 3 frases","puntos":[{"solicitud":"lo que pide, en una frase"}],"vacios":["información que no está en los documentos"],"preguntas":[{"pregunta":"...","motivo":"por qué la necesito"}]}`,
@@ -2510,10 +2782,23 @@ Responde SOLO JSON: {"tipo":"Derecho de petición|Tutela|PQR|Queja|Requerimiento
     try {
       const a = parseJson(out);
       if (a.plazoDias && p.form.radicado) a.vence = addBusinessDays(p.form.radicado, Number(a.plazoDias));
-      p.analysis = a; if (!again) p.answers = {}; else p.answers = { voz: p.answers.voz || '', extra: p.answers.extra || '' }; p.step = 2; savePet();
+      p.analysis = a; if (!again) p.answers = {}; else p.answers = { voz: p.answers.voz || '', extra: p.answers.extra || '' }; p.step = 2;
+      let act = p.actId && actOf(p.actId);
+      if (!act || ['hecha', 'cancelada'].includes(act.status)) { act = newAct('peticiones', { instr: (p.form.modo === 'revision' ? 'Revisar el borrador del delegado' : 'Responder derecho de petición') + (a.resumen ? `: ${a.resumen}` : ''), project: p.form.project || '', from: p.from || 'directo', taskId: p.taskId }); p.actId = act.id; }
+      act.native = true; act.status = 'preguntas'; act.qa = (a.preguntas || []).map(q => ({ q: q.pregunta, why: q.motivo || '', opts: [], a: '' })); saveAct(act); savePet();
       logEvent('peticiones', `Tengo ${(a.preguntas || []).length} preguntas antes de redactar`, true, 'vos');
     } catch { toast('No pude leer el análisis; intenta de nuevo.'); }
     renderPanel(); refreshOffice();
+  }
+  // Antes de redactar, Daniela muestra su plan y espera «Proceder».
+  function petPlan() {
+    const p = office.work.peticiones, a = p.analysis || {};
+    let act = p.actId && actOf(p.actId);
+    if (!act) { act = newAct('peticiones', { instr: 'Responder derecho de petición' + (a.resumen ? `: ${a.resumen}` : ''), project: p.form.project || '', taskId: p.taskId }); act.native = true; p.actId = act.id; savePet(); }
+    act.qa = (a.preguntas || []).map((q, i) => ({ q: q.pregunta, why: q.motivo || '', opts: [], a: (p.answers['q' + i] || '').trim() }));
+    if ((p.answers.voz || '').trim()) act.qa.push({ q: 'Respuesta libre (dictada)', why: '', opts: [], a: p.answers.voz.trim() });
+    if ((p.answers.extra || '').trim()) act.qa.push({ q: 'Indicaciones adicionales', why: '', opts: [], a: p.answers.extra.trim() });
+    showAct(act); makePlan(act);
   }
   async function runPetDraft() {
     const p = office.work.peticiones, m = petMaterial(), a = p.analysis || {};
@@ -2526,7 +2811,7 @@ Responde SOLO JSON: {"tipo":"Derecho de petición|Tutela|PQR|Queja|Requerimiento
 3) OBSERVACIONES: fondo, forma, tono, datos personales, cifras sin soporte, plazos.
 4) VERSIÓN CORREGIDA completa siguiendo la estructura.` : `TAREA: redacta el BORRADOR de respuesta siguiendo la estructura. Responde de fondo cada punto, en el mismo orden de la petición. Al final, después de una línea "---", agrega "PENDIENTES POR VALIDAR:" con la lista de vacíos que quedaron marcados (si no hay, escribe "Ninguno").`;
     const title = `${revision ? 'Revisión' : 'Respuesta'} · ${(a.resumen || p.form.contexto || 'derecho de petición').slice(0, 60)}`;
-    const out = await work('peticiones', { verb: revision ? 'REVISA' : 'REDACTA', text: revision ? 'el borrador del delegado' : 'la respuesta', project: p.form.project, title, taskId: p.taskId, fn: () => askClaude(PET_ROLE + '\n\n' + PET_STRUCT + '\n\n' + task + '\nResponde solo con el documento, en texto plano.',
+    const out = await work('peticiones', { verb: revision ? 'REVISA' : 'REDACTA', text: revision ? 'el borrador del delegado' : 'la respuesta', project: p.form.project, title, taskId: p.taskId, fn: () => askClaude(PET_ROLE + projCtx('peticiones') + '\n\n' + PET_STRUCT + '\n\n' + task + '\nResponde solo con el documento, en texto plano.',
       `Fecha de recibido: ${p.form.radicado || '[PENDIENTE]'}\nProyecto / conjunto: ${p.form.project || '[PENDIENTE]'}\nTipo: ${a.tipo || ''}\nContexto de la coordinadora: ${m.ctx || 'ninguno'}\nQué queremos dar a conocer: ${m.acc || 'sin dato'}\n\nRESPUESTAS DE LA COORDINADORA A TUS PREGUNTAS:\n${qa || 'Sin preguntas.'}\n${(p.answers.voz || '').trim() ? '\nRESPUESTA LIBRE DE LA COORDINADORA (puede venir dictada por voz, con errores de transcripción; interprétala y úsala para responder las preguntas que correspondan):\n' + p.answers.voz : ''}${(p.answers.extra || '').trim() ? '\nIndicaciones adicionales: ' + p.answers.extra : ''}\n\nPETICIÓN:\n${m.pet}\n\n${m.bor ? 'BORRADOR DEL DELEGADO:\n' + m.bor + '\n\n' : ''}${m.sop ? 'SOPORTES:\n' + m.sop + '\n\n' : ''}${refs}${imgNote()}`, petImages.map(i => i.image)) });
     if (out) { p.result = { type: 'text', content: out.trim(), title, repoId: office.lastRepo?.peticiones }; p.step = 3; p.taskId = null; savePet(); renderPanel(); refreshOffice(); }
   }
@@ -2589,7 +2874,7 @@ Responde SOLO JSON: {"tipo":"Derecho de petición|Tutela|PQR|Queja|Requerimiento
       }
       const rows = threadRows(threads);
       if (!rows.length) { office.inbox = { at: Date.now(), total: 0, resumen: 'No tienes correos sin leer en la bandeja de entrada.', grupos: [], derechos: [], citaciones: [], pendientes: [] }; return ''; }
-      const raw = await askClaude(`Eres Sofía, de la Coordinación de Proyectos de Alianza Grupo Inmobiliario (administración de propiedad horizontal en Colombia). Recibes los correos NO LEÍDOS de la bandeja (asunto, remitente, fecha y fragmento). Hoy es ${todayStr()}. Proyectos: ${projects.join(', ')}.
+      const raw = await askClaude(projCtx('bandeja').trimStart() + (projCtx('bandeja') ? '\n\n' : '') + `Eres Sofía, de la Coordinación de Proyectos de Alianza Grupo Inmobiliario (administración de propiedad horizontal en Colombia). Recibes los correos NO LEÍDOS de la bandeja (asunto, remitente, fecha y fragmento). Hoy es ${todayStr()}. Proyectos: ${projects.join(', ')}.
 Haz un resumen breve para la coordinadora. Responde SOLO JSON:
 {"resumen":"2 a 4 frases: cuántos correos, qué temas predominan y qué es lo más urgente","grupos":[{"tema":"Derechos de petición|Citaciones y reuniones|Pendientes de respuesta|Informes y contabilidad|Obras y mantenimiento|Informativos|Otros","cantidad":n}],"derechos":[{"id":"id del hilo","asunto":"...","fecha":"YYYY-MM-DD (fecha del correo)","proyecto":"..."}],"citaciones":[{"id":"...","asunto":"...","fecha":"YYYY-MM-DD del evento o null","hora":"HH:MM o null"}],"pendientes":[{"id":"...","asunto":"...","accion":"qué hay que hacer, una frase"}]}
 Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes", máximo 8, los que requieren acción de la coordinadora. No inventes datos.`, JSON.stringify(rows.map(({ url, day, ...x }) => x)));
@@ -2597,6 +2882,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
       const withUrl = arr => (arr || []).filter(x => byId[x.id]).map(x => ({ ...x, url: byId[x.id].url }));
       const derechos = withUrl(j.derechos).map(d => ({ ...d, fecha: d.fecha || byId[d.id].day, vence: addBusinessDays(d.fecha || byId[d.id].day, 15) }));
       office.inbox = { at: Date.now(), total: rows.length, resumen: j.resumen || '', grupos: j.grupos || [], derechos, citaciones: withUrl(j.citaciones), pendientes: withUrl(j.pendientes) };
+      logAct('bandeja', `Resumir ${rows.length} correos no leídos`, office.inbox.resumen || 'Resumen listo.');
       return '';
     } });
     if (office.inbox) {
@@ -2608,7 +2894,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     if (ui.view === 'bandeja') renderView();
     pullComiteLabel(false);
   }
-  async function findEmail(q) {
+  async function findEmail(q, log = true) {
     if (!HOST.mcp) return toast(HOST_FRAME ? 'Gmail se está conectando; intenta en un momento.' : 'La búsqueda de correos funciona en la versión publicada en claude.ai.');
     const w = office.work.bandeja; w.query = q; w.found = null;
     await work('bandeja', { verb: 'BUSCA', text: q.slice(0, 50), title: 'Buscar correo', saveAs: null, fn: async () => {
@@ -2623,6 +2909,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
       }
       w.found = []; return '';
     } });
+    if (log && w.found) logAct('bandeja', `Buscar correo: ${q}`, w.found.length ? w.found.map(r => `• ${r.subject} — ${r.from} · ${r.date}`).join('\n') : 'No encontré correos con esa descripción.');
     if (office.open === 'bandeja') renderPanel();
     if (ui.view === 'bandeja') renderView();
   }
@@ -3392,6 +3679,8 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
   function agentLiveBase(k) {
     const a = AGENTS[k], act = office.activity[k];
     if (office.status[k] && act) return { st: 'Trabajando', cls: 'work', text: `${act.verb.charAt(0) + act.verb.slice(1).toLowerCase()} ${act.text}` };
+    const pa = pendingActs(k);
+    if (pa.length && !(k === 'peticiones' && office.work.peticiones.step === 2)) return { st: 'Te pregunta', cls: 'alert', text: pa[0].status === 'plan' ? `Tiene su plan listo: espera tu «Proceder»${pa.length > 1 ? ` · ${pa.length - 1} más` : ''}` : `Tiene preguntas antes de empezar${pa.length > 1 ? ` · ${pa.length} actividades` : ''}` };
     const today = todayStr(), open = tasks.filter(t => !isComite(t) && t.status !== 'done'), ib = office.inbox;
     if (k === 'coordinacion') {
       const v = open.filter(t => validDay(t.due) && t.due < today).length, h = open.filter(t => t.due === today).length, c = comiteItems().filter(t => t.estado !== 'resuelto').length;
@@ -3622,7 +3911,7 @@ Incluye en "derechos" solo derechos de petición, tutelas o PQR. En "pendientes"
     voice.text = ''; voice.partial = ''; renderVoice();
     let j = {};
     if (hasClaude()) {
-      const raw = await work('coordinacion', { verb: 'ASIGNA', text: text.slice(0, 50), title: 'Asignar encargo dictado', saveAs: null, focus: false, fn: () => askClaude(`Eres Valeria, coordinadora del equipo de la Coordinación de Proyectos de Alianza Grupo Inmobiliario (administración de propiedad horizontal en Colombia). ${firstName()} te dictó un encargo (puede tener errores de transcripción). Decide a dónde va:
+      const raw = await work('coordinacion', { verb: 'ASIGNA', text: text.slice(0, 50), title: 'Asignar encargo dictado', saveAs: null, focus: false, fn: () => askClaude(projCtx('coordinacion').trimStart() + (projCtx('coordinacion') ? '\n\n' : '') + `Eres Valeria, coordinadora del equipo de la Coordinación de Proyectos de Alianza Grupo Inmobiliario (administración de propiedad horizontal en Colombia). ${firstName()} te dictó un encargo (puede tener errores de transcripción). Decide a dónde va:
 "tarea": algo que ${firstName()} mismo debe hacer o recordar (llamar, reunirse, revisar, enviar, visitar…).
 "constructora": un tema para llevar al comité con la constructora de un proyecto.
 "alianza": un tema para el Comité Alianza (interno).
@@ -3658,9 +3947,9 @@ Responde SOLO JSON: {"destino":"tarea|constructora|alianza|piezas|textos|peticio
     } else {
       const t = { id: uid(), created: Date.now(), status: 'doing', title, notes: 'Dictado: ' + text, project, category: guessCat(text), priority: prio, due: '', time: '', remind: '', agent: dest };
       tasks.push(t); saveTasks();
-      res = { ok: true, agent: dest, head: `→ ${AGENTS[dest].name} ya lo tiene`, sub: j.motivo || title, taskId: t.id };
+      res = { ok: true, agent: dest, head: `→ ${AGENTS[dest].name} te hará unas preguntas`, sub: j.motivo || title, taskId: t.id };
       voice.last = res; renderVoice(); renderHomeTasks(true);
-      office.work.coordinacion = { text, project, taskId: t.id, to: dest };
+      office.work.coordinacion = { text, project, taskId: t.id, to: dest, from: 'voz' };
       await routeToTeam();
       return;
     }
@@ -3730,7 +4019,7 @@ Responde SOLO JSON: {"destino":"tarea|constructora|alianza|piezas|textos|peticio
       if (!hasClaude()) return toast('Claude aún no está disponible.');
       const ctx = tasks.filter(t => (isComite(t) ? t.estado !== 'resuelto' : t.status !== 'done')).slice(0, 150).map(t => { const r = rowOf(t); return `- [${TIPO[r.tipo].label}] ${r.title} | ${r.project} | ${r.asignado} | ${r.due || 'sin fecha'} | ${EST[r.estado].label}${isComite(t) && lastAvance(t) ? ' | último avance: ' + lastAvance(t).text.slice(0, 120) : ''}`; }).join('\n');
       const ib = office.inbox ? `Bandeja (${ago(office.inbox.at)}): ${office.inbox.resumen}` : '';
-      const ans = await work('coordinacion', { verb: 'RESPONDE', text: q.slice(0, 50), title: 'Consulta', saveAs: null, focus: false, fn: () => askClaude(`Eres Valeria, coordinadora del equipo de la Coordinación de Proyectos de Alianza Grupo Inmobiliario (administración de propiedad horizontal en Colombia). Responde la consulta de ${firstName()} de forma breve, clara y práctica, en español de Colombia, usando SOLO la información de sus tareas, temas de comité y bandeja. Si la información no alcanza, dilo y sugiere qué registrar. Hoy es ${todayStr()}.`, `CONSULTA: ${q}\n\nTAREAS Y TEMAS ABIERTOS:\n${ctx || 'ninguno'}\n\n${ib}`) });
+      const ans = await work('coordinacion', { verb: 'RESPONDE', text: q.slice(0, 50), title: 'Consulta', saveAs: null, focus: false, fn: () => askClaude(projCtx('coordinacion').trimStart() + (projCtx('coordinacion') ? '\n\n' : '') + `Eres Valeria, coordinadora del equipo de la Coordinación de Proyectos de Alianza Grupo Inmobiliario (administración de propiedad horizontal en Colombia). Responde la consulta de ${firstName()} de forma breve, clara y práctica, en español de Colombia, usando SOLO la información de sus tareas, temas de comité y bandeja. Si la información no alcanza, dilo y sugiere qué registrar. Hoy es ${todayStr()}.`, `CONSULTA: ${q}\n\nTAREAS Y TEMAS ABIERTOS:\n${ctx || 'ninguno'}\n\n${ib}`) });
       office.consultas.unshift({ t: Date.now(), q, a: ans || '' }); office.consultas = office.consultas.slice(0, 30); saveConsultas();
       renderView(); if (ans) showConsulta(0);
     };
